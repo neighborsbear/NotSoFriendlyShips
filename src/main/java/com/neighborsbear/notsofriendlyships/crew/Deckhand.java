@@ -1,10 +1,14 @@
 package com.neighborsbear.notsofriendlyships.crew;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -14,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.entity.ai.goal.ZombieAttackGoal;
 import net.minecraft.world.entity.monster.Zombie;
@@ -26,6 +31,7 @@ public class Deckhand extends Zombie implements Pirate {
     public Deckhand(EntityType<? extends Deckhand> type, Level level) {
         super(type, level);
         Pirate.prepare(this);
+        moveControl = new Deep.Control(this);
     }
 
     @Override
@@ -57,15 +63,38 @@ public class Deckhand extends Zombie implements Pirate {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Climate", climate());
-        tag.putBoolean("AtSea", post.atSea);
+        Pirate.save(this, tag);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setClimate(tag.getInt("Climate"));
-        post.atSea = tag.getBoolean("AtSea");
+        Pirate.load(this, tag);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (!Deep.travel(this)) super.travel(input);
+    }
+
+    @Override
+    public void updateSwimming() {
+        Deep.pose(this);
+    }
+
+    @Override
+    public boolean isVisuallySwimming() {
+        return isSwimming() && !isPassenger();
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return super.requiresCustomPersistence() || Pirate.isOnGuard(this);
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return Pirate.name(this);
     }
 
     @Override
@@ -88,6 +117,7 @@ public class Deckhand extends Zombie implements Pirate {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData data) {
         data = super.finalizeSpawn(level, difficulty, reason, data);
+        Pirate.settle(this, level);
         // 아기 좀비와 닭을 탄 좀비는 뱃일을 하지 않는다
         if (isPassenger() && reason == MobSpawnType.SPAWN_EGG) stopRiding();
         setBaby(false);
@@ -98,7 +128,22 @@ public class Deckhand extends Zombie implements Pirate {
 
     public void arm(int kind) {
         for (EquipmentSlot slot : EquipmentSlot.values()) setItemSlot(slot, ItemStack.EMPTY);
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(kind == 0 ? Items.STONE_SWORD : kind == 1 ? Items.IRON_AXE : Items.IRON_SWORD));
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(climate() == DROWNED && random.nextInt(3) == 0 ? Items.TRIDENT : kind == 0 ? Items.STONE_SWORD : kind == 1 ? Items.IRON_AXE : Items.IRON_SWORD));
         setDropChance(EquipmentSlot.MAINHAND, 0.05F);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return climate() == DROWNED ? isInWater() ? SoundEvents.DROWNED_AMBIENT_WATER : SoundEvents.DROWNED_AMBIENT : super.getAmbientSound();
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return climate() == DROWNED ? isInWater() ? SoundEvents.DROWNED_HURT_WATER : SoundEvents.DROWNED_HURT : super.getHurtSound(source);
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return climate() == DROWNED ? isInWater() ? SoundEvents.DROWNED_DEATH_WATER : SoundEvents.DROWNED_DEATH : super.getDeathSound();
     }
 }

@@ -8,9 +8,10 @@ def put(path, data):
 
 BALL, CHAIN, GRAPE = ('smallships:' + n for n in ('cannon_ball', 'chained_shot', 'grape_shot'))
 S = lambda *n: ['smallships:' + x for x in n]
-def crew(id, weight, ships, captain, weapon, hands, gunners, per_side, ammo, rounds, error, cargo, when=None, look=None, manner=None):
+def crew(id, weight, ships, captain, weapon, hands, gunners, per_side, ammo, rounds, error, cargo, when=None, look=None, manner=None, drowned=False):
     d = {'weight': weight, 'ships': ships, 'crew': {'captain': f'{M}.captain.{captain}', 'weapon': 'minecraft:' + weapon, 'deckhands': hands, 'gunners': gunners},
          'guns': {'per_side': per_side, 'ammo': ammo, 'rounds': rounds, 'error': error}, 'cargo': f'{M}:cargo/{cargo}'}
+    if drowned: d['crew']['drowned'] = True
     if when: d['when'] = when
     if look: d['look'] = look
     if manner: d['manner'] = manner
@@ -26,6 +27,12 @@ crew('lanternless', 8, S('galleon', 'brigg'), 'lanternless', 'diamond_sword', 6,
 crew('storm_chasers', 9, S('galleon'), 'storm_chasers', 'diamond_axe', 5, 4, 4, CHAIN, 56, 2.0, 'large', when={'storm': True}, look={'paint': 'cyan', 'sails': 'cyan', 'mark': 'white'}, manner={'range': 24, 'boards': 4, 'courage': 0.85})
 crew('old_admiral', 4, ['shipwright:ship_of_the_line'], 'old_admiral', 'diamond_sword', 8, 8, 6, BALL, 160, 2.2, 'huge', look={'paint': 'black', 'sails': 'white'}, manner={'range': 34, 'boards': 6, 'courage': 1.0})
 crew('gilded', 2, ['shipwright:treasure_ship'], 'gilded', 'golden_axe', 12, 8, 5, BALL, 128, 3.0, 'gilded', look={'paint': 'yellow', 'sails': 'purple', 'flag': 'purple', 'mark': 'yellow'}, manner={'range': 36, 'boards': 8, 'courage': 0.8})
+
+SEA = {'sails': 'green', 'flag': 'cyan', 'mark': 'lime', 'wood': 'dark_oak'}
+crew('sunken_watch', 15, S('caravel', 'brigg'), 'sunken_watch', 'trident', 5, 2, 2, BALL, 32, 3.0, 'deep', look=SEA, manner={'range': 20, 'boards': 4, 'courage': 0.9}, drowned=True)
+crew('tide_bells', 6, S('galleon'), 'tide_bells', 'trident', 7, 4, 4, GRAPE, 56, 2.5, 'deep_rich', when={'night': True}, look={**SEA, 'paint': 'green'}, manner={'range': 18, 'boards': 6, 'courage': 1.0, 'mercy': False}, drowned=True)
+crew('bottom_dwellers', 10, S('cog', 'caravel', 'brigg'), 'bottom_dwellers', 'trident', 3, 2, 1, BALL, 12, 3.0, 'deep', when={'deep': True}, look=SEA, drowned=True)
+crew('black_trench', 4, S('galleon'), 'black_trench', 'trident', 5, 4, 1, BALL, 24, 3.0, 'deep_rich', when={'deep': True}, look={**SEA, 'paint': 'black'}, drowned=True)
 
 def item(name, weight=1, lo=1, hi=1, extra=None):
     e = {'type': 'minecraft:item', 'name': name if ':' in name else 'minecraft:' + name, 'weight': weight}
@@ -47,6 +54,9 @@ table('cargo/huge', 'chest', pool((8, 12), *stores), pool((8, 12), *goods), pool
 table('cargo/gilded', 'chest', pool((6, 10), *stores), pool((6, 9), *goods), pool((5, 8), *prizes), pool((4, 7), item('gold_block', 4, 2, 5), item('gold_ingot', 6, 12, 32), item('clock', 2), item('golden_carrot', 4, 8, 24)), pool(1, item('enchanted_golden_apple', 1), item('heart_of_the_sea', 1)))
 table('cargo/cold', 'chest', pool((4, 6), *stores), pool((2, 4), *goods), pool((2, 4), item('blue_ice', 4, 4, 12), item('sweet_berries', 5, 8, 24), item('rabbit_hide', 4, 4, 12), item('snowball', 2, 8, 16), item('spruce_log', 4, 8, 24)), pool((0, 2), *prizes))
 table('cargo/warm', 'chest', pool((4, 6), *stores), pool((2, 4), *goods), pool((2, 4), item('melon_slice', 5, 8, 24), item('cactus', 3, 4, 12), item('sponge', 3, 1, 4), item('tropical_fish', 3, 2, 6), item('bamboo', 3, 8, 32), item('sea_pickle', 3, 4, 10)), pool((0, 2), *prizes))
+wet = [item('prismarine_shard', 6, 4, 14), item('prismarine_crystals', 5, 3, 10), item('kelp', 5, 6, 20), item('sea_lantern', 3, 1, 4), item('nautilus_shell', 4, 1, 3), item('sponge', 3, 1, 3), item('copper_block', 3, 2, 6), item('gold_ingot', 5, 3, 9), item('turtle_scute', 2, 1, 2)]
+table('cargo/deep', 'chest', pool((3, 5), *wet), pool((2, 4), *goods), pool((1, 2), *prizes))
+table('cargo/deep_rich', 'chest', pool((5, 7), *wet), pool((4, 6), *goods), pool((3, 5), *prizes), pool(1, item('heart_of_the_sea', 1), item('trident', 1, extra=ench), item('conduit', 1)))
 killed = [{'condition': 'minecraft:killed_by_player'}]
 chance = lambda c: {'condition': 'minecraft:random_chance', 'chance': c}
 table('entities/pirate_deckhand', 'entity', pool(1, item('rotten_flesh', 1, 0, 2)), {**pool(1, item('gold_nugget', 3, 1, 4), item('emerald', 1), item('dried_kelp', 2, 1, 3)), 'conditions': killed + [chance(0.35)]})
@@ -59,6 +69,7 @@ put(f'data/{M}/tags/entity_type/left_alone.json', {'values': ['shipwright:rowboa
 put(f'data/{M}/tags/item/tempting.json', {'values': ['#c:ingots/gold', '#c:gems', '#c:storage_blocks/gold', '#c:ingots/iron', '#c:ingots/netherite', {'id': '#c:music_discs', 'required': False}]})
 mobs = [f'{M}:pirate_{n}' for n in ('deckhand', 'gunner', 'captain')]
 for t in ('undead', 'can_breathe_under_water'): put(f'data/minecraft/tags/entity_type/{t}.json', {'values': mobs})
+put('data/minecraft/tags/entity_type/arrows.json', {'values': [f'{M}:bone_dart']})
 put('data/minecraft/tags/entity_type/zombies.json', {'values': mobs[:1]})
 put('data/minecraft/tags/entity_type/skeletons.json', {'values': mobs[1:]})
 for n in ('deckhand', 'gunner', 'captain'): put(f'assets/{M}/models/item/pirate_{n}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})

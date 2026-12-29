@@ -28,13 +28,18 @@ import java.util.Optional;
 
 /** 해적 한 무리. data/&lt;이름&gt;/pirate_crews/*.json 으로 더하거나 바꿀 수 있다. */
 public record CrewProfile(int weight, List<ResourceLocation> ships, When when, Look look, Crew crew, Guns guns, Manner manner, Optional<ResourceKey<LootTable>> cargo) {
-    /** 언제 나오는지. 비워 두면 언제나. */
-    public record When(List<String> climates, boolean night, boolean storm) {
-        static final When ANY = new When(List.of(), false, false);
+    /**
+     * 언제 나오는지. 비워 두면 언제나.
+     *
+     * @param deep 배를 타고 다니지 않고 바다 밑의 배를 지킨다
+     */
+    public record When(List<String> climates, boolean night, boolean storm, boolean deep) {
+        static final When ANY = new When(List.of(), false, false, false);
         static final Codec<When> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.listOf().optionalFieldOf("climates", List.of()).forGetter(When::climates),
                 Codec.BOOL.optionalFieldOf("night", false).forGetter(When::night),
-                Codec.BOOL.optionalFieldOf("storm", false).forGetter(When::storm)).apply(i, When::new));
+                Codec.BOOL.optionalFieldOf("storm", false).forGetter(When::storm),
+                Codec.BOOL.optionalFieldOf("deep", false).forGetter(When::deep)).apply(i, When::new));
     }
 
     public record Look(Optional<DyeColor> paint, DyeColor sails, DyeColor flag, DyeColor mark, String wood) {
@@ -47,12 +52,13 @@ public record CrewProfile(int weight, List<ResourceLocation> ships, When when, L
                 Codec.STRING.optionalFieldOf("wood", "dark_oak").forGetter(Look::wood)).apply(i, Look::new));
     }
 
-    public record Crew(String captain, Item weapon, int deckhands, int gunners) {
+    public record Crew(String captain, Item weapon, int deckhands, int gunners, boolean drowned) {
         static final Codec<Crew> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("captain").forGetter(Crew::captain),
                 BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("weapon", Items.IRON_SWORD).forGetter(Crew::weapon),
                 Codec.intRange(0, 24).optionalFieldOf("deckhands", 3).forGetter(Crew::deckhands),
-                Codec.intRange(0, 24).optionalFieldOf("gunners", 2).forGetter(Crew::gunners)).apply(i, Crew::new));
+                Codec.intRange(0, 24).optionalFieldOf("gunners", 2).forGetter(Crew::gunners),
+                Codec.BOOL.optionalFieldOf("drowned", false).forGetter(Crew::drowned)).apply(i, Crew::new));
     }
 
     /** @param error 겨눌 때 어긋나는 각도 */
@@ -97,7 +103,12 @@ public record CrewProfile(int weight, List<ResourceLocation> ships, When when, L
 
     @Nullable
     public static CrewProfile pick(String climate, boolean night, boolean storm, RandomSource random) {
-        List<CrewProfile> fit = all.values().stream().filter(p -> (p.when.climates.isEmpty() || p.when.climates.contains(climate)) && (!p.when.night || night) && (!p.when.storm || storm)).toList();
+        return pick(climate, night, storm, false, random);
+    }
+
+    @Nullable
+    public static CrewProfile pick(String climate, boolean night, boolean storm, boolean deep, RandomSource random) {
+        List<CrewProfile> fit = all.values().stream().filter(p -> p.when.deep == deep && (p.when.climates.isEmpty() || p.when.climates.contains(climate)) && (!p.when.night || night) && (!p.when.storm || storm)).toList();
         int sum = fit.stream().mapToInt(CrewProfile::weight).sum();
         if (sum == 0) return null;
         int at = random.nextInt(sum);

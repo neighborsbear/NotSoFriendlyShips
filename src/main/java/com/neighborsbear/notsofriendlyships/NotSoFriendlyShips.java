@@ -35,6 +35,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import org.slf4j.Logger;
@@ -70,6 +71,10 @@ public class NotSoFriendlyShips {
                 event.setCancellationResult(InteractionResult.FAIL);
             }
         });
+        // 바다 밑의 배를 부수면 짐이 쏟아지므로 지키는 동안은 막는다
+        NeoForge.EVENT_BUS.addListener((AttackEntityEvent event) -> {
+            if (ShipBridge.getShipOf(event.getTarget()) instanceof Ship ship && ship.isSunken() && guarded(ship, event.getEntity())) event.setCanceled(true);
+        });
         NeoForge.EVENT_BUS.addListener(NotSoFriendlyShips::commands);
     }
 
@@ -94,7 +99,7 @@ public class NotSoFriendlyShips {
     }
 
     private static boolean guarded(Entity target, Player player) {
-        if (!(ShipBridge.getShipOf(target) instanceof Ship ship) || PirateMark.of(ship) != PirateMark.ACTIVE || ship.isSunken()) return false;
+        if (!(ShipBridge.getShipOf(target) instanceof Ship ship) || PirateMark.of(ship) != PirateMark.ACTIVE) return false;
         if (!player.level().isClientSide()) player.displayClientMessage(Component.translatable("message.notsofriendlyships.guarded"), true);
         return true;
     }

@@ -1,0 +1,36 @@
+{
+  "weight": 6,
+  "ships": [
+    "smallships:galleon"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.tide_bells",
+    "weapon": "minecraft:trident",
+    "deckhands": 7,
+    "gunners": 4,
+    "drowned": true
+  },
+  "guns": {
+    "per_side": 4,
+    "ammo": "smallships:grape_shot",
+    "rounds": 56,
+    "error": 2.5
+  },
+  "cargo": "notsofriendlyships:cargo/deep_rich",
+  "when": {
+    "night": true
+  },
+  "look": {
+    "sails": "green",
+    "flag": "cyan",
+    "mark": "lime",
+    "wood": "dark_oak",
+    "paint": "green"
+  },
+  "manner": {
+    "range": 18,
+    "boards": 6,
+    "courage": 1.0,
+    "mercy": false
+  }
+}

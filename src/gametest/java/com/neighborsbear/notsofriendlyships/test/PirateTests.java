@@ -43,11 +43,12 @@ public class PirateTests {
     /** 모든 선원 무리가 제대로 읽히고, 배에 다 타고, 선장이 키를 잡는다 */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void everyCrewSails(GameTestHelper helper) {
-        helper.assertTrue(CrewProfile.all().size() == 10, "crews: " + CrewProfile.all().size());
+        helper.assertTrue(CrewProfile.all().size() == 14, "crews: " + CrewProfile.all().size());
         Sea sea = new Sea(helper, 0, 320);
         int[] n = {0};
         List<PirateShip> made = new java.util.ArrayList<>();
         CrewProfile.all().forEach((id, profile) -> profile.ships().forEach(ship -> {
+            if (profile.when().deep()) return;
             helper.assertTrue(ShipRegistry.get(ship) != null, id + ": no ship " + ship);
             PirateShip pirates = sea.pirates(id.getPath(), ship.toString(), -200 + n[0] % 5 * 90, -200 + n[0] / 5 * 100, 0);
             made.add(pirates);
@@ -406,6 +407,74 @@ public class PirateTests {
             } else if (t[0] == 260) {
                 var pins = bear.boundlessatlas.server.Cartographer.survey(player, player.getInventory().getItem(0)).pins;
                 helper.assertTrue(pins.size() == 1, "the wreck is still marked: " + pins);
+                sea.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    /** 해적선 수는 접속한 사람 수를 따라가되 4척보다 적지도, 16척보다 많지도 않다 */
+    @GameTest(template = "empty")
+    public static void limitFollowsPlayers(GameTestHelper helper) {
+        int[][] want = {{0, 4}, {1, 4}, {4, 4}, {5, 5}, {12, 12}, {16, 16}, {40, 16}};
+        for (int[] w : want) helper.assertTrue(Config.shipLimit(w[0]) == w[1], w[0] + " players: " + Config.shipLimit(w[0]));
+        helper.succeed();
+    }
+
+    /** 바다 밑의 배를 물에 잠긴 해적이 지킨다. 물속에서 칼과 활로 싸우고, 모두 사라져야 짐칸이 열린다. */
+    @GameTest(template = "empty", timeoutTicks = 1600)
+    public static void drownedFightBelow(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 16, 96);
+        CrewProfile profile = CrewProfile.all().values().stream().filter(p -> p.when().deep()).min(java.util.Comparator.comparingInt(p -> p.crew().deckhands())).orElseThrow();
+        Ship wreck = com.neighborsbear.notsofriendlyships.sea.Depths.lay(sea.level, profile, sea.x, sea.z);
+        Ship raft = sea.ship("smallships:cog", 60, 60, 0);
+        ServerPlayer diver = sea.sailor(raft);
+        diver.stopRiding();
+        diver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 99999));
+        double startZ = sea.z + 20;
+        int[] t = {0}, cuts = {0}, shots = {0}, freed = {0};
+        float[] health = {20};
+        helper.onEachTick(() -> {
+            t[0]++;
+            if (t[0] < 40) return;
+            List<Mob> guards = sea.level.getEntitiesOfClass(Mob.class, new AABB(wreck.blockPosition()).inflate(70), m -> m instanceof Pirate);
+            if (t[0] == 40) {
+                log("below: {} guards, wreck at {}", guards.size(), wreck.getY() - Sea.WATER);
+                helper.assertTrue(guards.size() == 1 + profile.crew().deckhands() + profile.crew().gunners(), "guards: " + guards.size());
+                helper.assertTrue(guards.stream().allMatch(m -> ((Pirate) m).climate() == Pirate.DROWNED && m.requiresCustomPersistence()), "not drowned or not kept");
+                // 저장했다 불러와도 지키는 배를 잊지 않는다
+                net.minecraft.nbt.CompoundTag tag = guards.getFirst().saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                Mob again = (Mob) guards.getFirst().getType().create(sea.level);
+                again.load(tag);
+                helper.assertTrue(wreck.getUUID().equals(((Pirate) again).post().wreck) && ((Pirate) again).climate() == Pirate.DROWNED, "forgot the wreck");
+                diver.setHealth(20);
+            }
+            if (freed[0] == 0) {
+                diver.teleportTo(sea.x, Sea.WATER - 5, startZ);
+                diver.setDeltaMovement(Vec3.ZERO);
+                if (diver.getHealth() < health[0] && diver.getLastDamageSource() != null) {
+                    if (diver.getLastDamageSource().getDirectEntity() instanceof com.neighborsbear.notsofriendlyships.crew.BoneDart) shots[0]++;
+                    else if (diver.getLastDamageSource().getEntity() instanceof Pirate) cuts[0]++;
+                }
+                diver.setHealth(20);
+                health[0] = 20;
+                if (t[0] % 100 == 0) log("below t={} cuts {} shots {} guards {}", t[0], cuts[0], shots[0], guards.stream().map(m -> String.format("%s %.0f/%.0f", m.getMainHandItem(), m.distanceTo(diver), m.getY() - Sea.WATER)).toList());
+                if (cuts[0] > 0 && shots[0] > 0) {
+                    helper.assertTrue(PirateMark.of(wreck) == PirateMark.ACTIVE, "unlocked too soon");
+                    diver.setShiftKeyDown(true);
+                    com.talhanation.smallships.world.inventory.ContainerUtility.openShipMenu(diver, (ContainerShip) wreck);
+                    helper.assertTrue(diver.containerMenu == diver.inventoryMenu, "a guarded hold opened");
+                    guards.forEach(net.minecraft.world.entity.Entity::discard);
+                    freed[0] = t[0];
+                    log("below: cut {} and shot {} after {}", cuts[0], shots[0], t[0]);
+                }
+            } else if (t[0] == freed[0] + 100) {
+                helper.assertTrue(PirateMark.of(wreck) == PirateMark.BEATEN, "still locked");
+                com.talhanation.smallships.world.inventory.ContainerUtility.openShipMenu(diver, (ContainerShip) wreck);
+                helper.assertTrue(diver.containerMenu != diver.inventoryMenu, "the hold does not open");
+                diver.closeContainer();
+                int risen = com.neighborsbear.notsofriendlyships.sea.Depths.stir(sea.level, wreck, diver);
+                helper.assertTrue(risen >= 2, "ambush: " + risen);
                 sea.close();
                 helper.succeed();
             }

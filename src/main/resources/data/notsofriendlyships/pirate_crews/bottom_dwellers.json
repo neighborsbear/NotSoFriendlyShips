@@ -1,0 +1,31 @@
+{
+  "weight": 10,
+  "ships": [
+    "smallships:cog",
+    "smallships:caravel",
+    "smallships:brigg"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.bottom_dwellers",
+    "weapon": "minecraft:trident",
+    "deckhands": 3,
+    "gunners": 2,
+    "drowned": true
+  },
+  "guns": {
+    "per_side": 1,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 12,
+    "error": 3.0
+  },
+  "cargo": "notsofriendlyships:cargo/deep",
+  "when": {
+    "deep": true
+  },
+  "look": {
+    "sails": "green",
+    "flag": "cyan",
+    "mark": "lime",
+    "wood": "dark_oak"
+  }
+}

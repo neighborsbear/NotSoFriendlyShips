@@ -99,6 +99,7 @@ public final class PirateShip {
     /** 배와 선원을 물 위에 놓는다. 자리가 알맞은지는 부르는 쪽이 먼저 본다. */
     @Nullable
     public static PirateShip launch(ServerLevel level, CrewProfile profile, ResourceLocation shipId, double x, double y, double z, float yaw, int climate) {
+        if (profile.crew().drowned()) climate = Pirate.DROWNED;
         ShipType type = ShipRegistry.get(shipId);
         if (type == null) return null;
         RandomSource random = level.random;
@@ -131,7 +132,7 @@ public final class PirateShip {
         return out;
     }
 
-    private static void dress(ServerLevel level, Ship ship, CrewProfile profile) {
+    public static void dress(ServerLevel level, Ship ship, CrewProfile profile) {
         CrewProfile.Look look = profile.look();
         ship.setCustomName(Component.translatable("entity.notsofriendlyships.ship"));
         ship.setVariant(Boat.Type.byName(look.wood()));
@@ -158,7 +159,7 @@ public final class PirateShip {
     }
 
     /** 포탄은 짐칸에 있는 만큼만 쏜다. 나머지는 빼앗은 짐이다. */
-    private static void load(ServerLevel level, Ship ship, CrewProfile profile) {
+    public static void load(ServerLevel level, Ship ship, CrewProfile profile) {
         if (!(ship instanceof Container hold)) return;
         profile.cargo().ifPresent(key -> {
             LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, ship.position()).create(LootContextParamSets.CHEST);

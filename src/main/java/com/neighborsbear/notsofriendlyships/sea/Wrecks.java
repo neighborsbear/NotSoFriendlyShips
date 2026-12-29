@@ -69,6 +69,10 @@ public final class Wrecks {
             if (!sailors.isEmpty()) crew(ship, sailors.stream().map(Entity::getUUID).toList());
             return;
         }
+        if (ship.tickCount % 20 == 0) {
+            if (PirateMark.of(ship) == PirateMark.ACTIVE) Depths.watch(level, ship);
+            else Depths.visit(level, ship);
+        }
         if (!Config.TELL_WRECKS.get()) return;
         if (isBare(ship)) {
             if (ship.tickCount % 100 == 0) Logbook.of(level.getServer()).salvaged(ship.getUUID());

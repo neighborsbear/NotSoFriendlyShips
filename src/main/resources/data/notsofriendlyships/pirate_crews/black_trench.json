@@ -1,0 +1,30 @@
+{
+  "weight": 4,
+  "ships": [
+    "smallships:galleon"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.black_trench",
+    "weapon": "minecraft:trident",
+    "deckhands": 5,
+    "gunners": 4,
+    "drowned": true
+  },
+  "guns": {
+    "per_side": 1,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 24,
+    "error": 3.0
+  },
+  "cargo": "notsofriendlyships:cargo/deep_rich",
+  "when": {
+    "deep": true
+  },
+  "look": {
+    "sails": "green",
+    "flag": "cyan",
+    "mark": "lime",
+    "wood": "dark_oak",
+    "paint": "black"
+  }
+}

@@ -15,7 +15,7 @@ public abstract class ContainerUtilityMixin {
     /** 선원이 지키고 있는 짐칸은 열리지 않는다. 짐칸을 여는 길이 여럿이라 마지막 문 하나만 잠근다. */
     @Inject(method = "openShipMenu", at = @At("HEAD"), cancellable = true)
     private static void notsofriendlyships$guarded(Player player, ContainerShip ship, CallbackInfo ci) {
-        if (PirateMark.of(ship) != PirateMark.ACTIVE || ship.isSunken() || player.isSpectator()) return;
+        if (PirateMark.of(ship) != PirateMark.ACTIVE || player.isSpectator()) return;
         if (!player.level().isClientSide()) player.displayClientMessage(Component.translatable("message.notsofriendlyships.guarded"), true);
         ci.cancel();
     }

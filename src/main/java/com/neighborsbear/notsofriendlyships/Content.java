@@ -1,5 +1,6 @@
 package com.neighborsbear.notsofriendlyships;
 
+import com.neighborsbear.notsofriendlyships.crew.BoneDart;
 import com.neighborsbear.notsofriendlyships.crew.Captain;
 import com.neighborsbear.notsofriendlyships.crew.Deckhand;
 import com.neighborsbear.notsofriendlyships.crew.Gunner;
@@ -28,6 +29,9 @@ public final class Content {
     public static final DeferredHolder<EntityType<?>, EntityType<Deckhand>> DECKHAND = mob("pirate_deckhand", Deckhand::new, 1.95F);
     public static final DeferredHolder<EntityType<?>, EntityType<Gunner>> GUNNER = mob("pirate_gunner", Gunner::new, 1.99F);
     public static final DeferredHolder<EntityType<?>, EntityType<Captain>> CAPTAIN = mob("pirate_captain", Captain::new, 1.99F);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<BoneDart>> BONE_DART = ENTITIES.register("bone_dart", () -> EntityType.Builder.<BoneDart>of(BoneDart::new, MobCategory.MISC)
+            .sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build(NotSoFriendlyShips.ID + ":bone_dart"));
 
     public static final DeferredItem<DeferredSpawnEggItem>
             DECKHAND_EGG = egg("pirate_deckhand_spawn_egg", DECKHAND, 0x4F6B3A, 0x9B2D2D),

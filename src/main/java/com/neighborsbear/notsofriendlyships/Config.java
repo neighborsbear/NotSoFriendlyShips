@@ -6,9 +6,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Config {
     public static final ModConfigSpec SPEC;
 
-    public static final ModConfigSpec.BooleanValue ENABLED, BREAK_BLOCKS, CAPTURE, AVOID_CLAIMS, TELL_WRECKS, MARK_ATLAS;
-    public static final ModConfigSpec.IntValue SAFE_RADIUS, REGION_SIZE, SPAWN_DISTANCE, COOLDOWN_MINUTES, MAX_SHIPS, GIVE_UP_DISTANCE, GIVE_UP_SECONDS, BROADSIDE_SECONDS, WRECK_MINUTES, SUNKEN_MINUTES;
-    public static final ModConfigSpec.DoubleValue REGION_SHARE, CHANCE, PLAYER_CANNON_DAMAGE, TOLL_SHARE;
+    public static final ModConfigSpec.BooleanValue ENABLED, BREAK_BLOCKS, CAPTURE, AVOID_CLAIMS, TELL_WRECKS, MARK_ATLAS, DEPTHS;
+    public static final ModConfigSpec.IntValue SAFE_RADIUS, REGION_SIZE, SPAWN_DISTANCE, COOLDOWN_MINUTES, SHIPS_PER_PLAYER, LEAST_SHIPS, MOST_SHIPS, GIVE_UP_DISTANCE, GIVE_UP_SECONDS, BROADSIDE_SECONDS, WRECK_MINUTES, SUNKEN_MINUTES, DEEP_COOLDOWN_MINUTES;
+    public static final ModConfigSpec.DoubleValue DEEP_CHANCE, STIR_CHANCE, REGION_SHARE, CHANCE, PLAYER_CANNON_DAMAGE, TOLL_SHARE;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -20,8 +20,15 @@ public final class Config {
         CHANCE = b.comment("Chance to meet pirates, rolled every 10 seconds for a ship under way in pirate waters").defineInRange("chance", 0.06, 0, 1);
         SPAWN_DISTANCE = b.comment("How far away a pirate ship appears, in blocks. Never beyond the simulation distance").defineInRange("spawnDistance", 128, 100, 256);
         COOLDOWN_MINUTES = b.comment("Minutes a player is left alone after an encounter").defineInRange("cooldownMinutes", 40, 0, 100000);
-        MAX_SHIPS = b.comment("Pirate ships at the same time, whole world").defineInRange("maxShips", 4, 0, 64);
+        SHIPS_PER_PLAYER = b.comment("Pirate ships at the same time for every player online. The whole world never holds more than this times the players, kept between leastShips and mostShips").defineInRange("shipsPerPlayer", 1, 0, 64);
+        LEAST_SHIPS = b.comment("With few players online the world still has room for this many pirate ships").defineInRange("leastShips", 4, 0, 256);
+        MOST_SHIPS = b.comment("With many players online the world never has more pirate ships than this. Wins over leastShips").defineInRange("mostShips", 16, 0, 256);
         AVOID_CLAIMS = b.comment("Stay out of chunks claimed with Open Parties and Claims").define("avoidClaims", true);
+        b.pop().push("depths");
+        DEPTHS = b.comment("Drowned pirates also fight at the bottom of pirate waters").define("depths", true);
+        DEEP_CHANCE = b.comment("Chance that something waits on the sea floor nearby, rolled every 10 seconds for a player on or in pirate waters").defineInRange("deepChance", 0.03, 0, 1);
+        DEEP_COOLDOWN_MINUTES = b.comment("Minutes until the same player can find the next one").defineInRange("deepCooldownMinutes", 40, 0, 100000);
+        STIR_CHANCE = b.comment("Chance that drowned pirates rise when a player dives to a wreck in pirate waters, once for each wreck").defineInRange("stirChance", 0.35, 0, 1);
         b.pop().push("fight");
         GIVE_UP_DISTANCE = b.comment("Pirates give up on a ship this many blocks away").defineInRange("giveUpDistance", 150, 48, 512);
         GIVE_UP_SECONDS = b.comment("Pirates give up when they cannot catch a ship for this many seconds").defineInRange("giveUpSeconds", 240, 10, 36000);
@@ -38,6 +45,11 @@ public final class Config {
         MARK_ATLAS = b.comment("Mark wrecks and seas where pirates were met in the Boundless Atlas of those who were there").define("markAtlas", true);
         b.pop();
         SPEC = b.build();
+    }
+
+    /** 이만큼 접속해 있을 때 세계에 동시에 있을 수 있는 해적선 수 */
+    public static int shipLimit(int players) {
+        return Math.min(MOST_SHIPS.get(), Math.max(LEAST_SHIPS.get(), players * SHIPS_PER_PLAYER.get()));
     }
 
     /** 배에 관한 질문은 월드가 열리기 전에도 올 수 있다 */

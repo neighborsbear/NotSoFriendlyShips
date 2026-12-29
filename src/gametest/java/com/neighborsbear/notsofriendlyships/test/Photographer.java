@@ -124,11 +124,12 @@ public final class Photographer {
     }
 
     private static boolean wants(String part) {
-        return ONLY.equals("all") && !part.matches("logo|guide|wreck") || ONLY.equals(part);
+        return ONLY.equals("all") && !part.matches("logo|guide|wreck|deep") || ONLY.equals(part);
     }
 
     private static void plan() {
         if (wants("wreck")) wreck();
+        if (wants("deep")) deep();
         add(20, () -> {
             Minecraft.getInstance().options.hideGui = true;
             Minecraft.getInstance().options.renderDistance().set(12);
@@ -436,6 +437,79 @@ public final class Photographer {
             mc.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen.ConfigurationSectionScreen(null, net.neoforged.fml.config.ModConfig.Type.SERVER, config, net.minecraft.network.chat.Component.literal("Not So Friendly Ships")));
         });
         add(4, () -> shoot("g_config"));
+    }
+
+    /** 물에 잠긴 선원의 모습과 바다 밑 싸움. 선장은 찍지 않는다. */
+    private static void deep() {
+        double x = 50000;
+        add(40, () -> look(x, SEA + 2.9, 3.4, x, SEA + 2.1, 0));
+        add(20, () -> server(level -> {
+            level.setDayTime(5000);
+            for (int i = -8; i <= 8; i++) for (int j = -8; j <= 3; j++) level.setBlock(net.minecraft.core.BlockPos.containing(x + i, SEA, j), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
+            for (int i = 0; i < 4; i++) {
+                Mob mob = (i % 2 == 0 ? com.neighborsbear.notsofriendlyships.Content.DECKHAND.get() : com.neighborsbear.notsofriendlyships.Content.GUNNER.get()).create(level);
+                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), net.minecraft.world.entity.MobSpawnType.COMMAND, null);
+                ((com.neighborsbear.notsofriendlyships.crew.Pirate) mob).setClimate(com.neighborsbear.notsofriendlyships.crew.Pirate.DROWNED);
+                mob.setNoAi(true);
+                mob.moveTo(x - 1.8 + i * 1.2, SEA + 1, 0, 0, 0);
+                mob.setYBodyRot(0);
+                mob.setYHeadRot(0);
+                level.addFreshEntity(mob);
+            }
+        }));
+        add(60, () -> {});
+        add(4, () -> shoot("d_crew"));
+        double z = 400;
+        add(60, () -> look(x + 11, SEA - 5, z - 11, x, SEA - 9, z));
+        add(60, () -> server(level -> {
+            CrewProfile base = plain(true);
+            var crew = new CrewProfile.Crew("entity.notsofriendlyships.pirate_deckhand", net.minecraft.world.item.Items.IRON_SWORD, 5, 3, true);
+            Ship wreck = com.neighborsbear.notsofriendlyships.sea.Depths.lay(level, new CrewProfile(1, List.of(ResourceLocation.parse("smallships:brigg")), base.when(), base.look(), crew, base.guns(), base.manner(), base.cargo()), x, z);
+            level.getEntitiesOfClass(com.neighborsbear.notsofriendlyships.crew.Captain.class, wreck.getBoundingBox().inflate(30)).forEach(net.minecraft.world.entity.Entity::discard);
+            me(level).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 9999, 0, false, false, false));
+            me(level).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 9999, 0, false, false, false));
+        }));
+        add(4, () -> shoot("d_guard"));
+        add(1, () -> server(level -> {
+            me(level).setGameMode(GameType.SURVIVAL);
+            me(level).getInventory().clearContent();
+            me(level).teleportTo(level, x + 9, SEA - 9, z - 9, 45, 0);
+        }));
+        add(1, () -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        for (int t = 0; t < 160; t++) {
+            int tick = t;
+            add(1, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.screen != null) mc.setScreen(null);
+                var near = mc.level.getEntitiesOfClass(Mob.class, mc.player.getBoundingBox().inflate(30), m -> m instanceof com.neighborsbear.notsofriendlyships.crew.Pirate);
+                near.stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(mc.player))).ifPresent(m -> aimAt(m.getEyePosition(), 6));
+                if (tick % 16 == 15) shoot("d_fight_" + tick / 16);
+                server(level -> me(level).setHealth(20));
+            });
+        }
+        add(2, () -> server(level -> level.getEntitiesOfClass(Mob.class, me(level).getBoundingBox().inflate(80)).forEach(net.minecraft.world.entity.Entity::discard)));
+        add(2, () -> Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON));
+        // 해적 바다에 배를 띄워 두면 바닥에 저절로 나타나는지
+        double[] at = new double[2];
+        add(20, () -> server(level -> {
+            var found = com.neighborsbear.notsofriendlyships.sea.PirateWaters.nearest(level, 0, 0, 8);
+            at[0] = found.x;
+            at[1] = found.y;
+            com.neighborsbear.notsofriendlyships.Config.DEEP_CHANCE.set(1.0);
+        }));
+        add(60, () -> look(at[0], SEA + 8, at[1] - 16, at[0], SEA, at[1]));
+        add(460, () -> server(level -> {
+            Ship raft = ShipRegistry.get(ResourceLocation.parse("smallships:cog")).summon(level, at[0], SEA + 1, at[1]);
+            level.addFreshEntity(raft);
+            me(level).setGameMode(GameType.SURVIVAL);
+            me(level).startRiding(raft, true);
+        }));
+        add(20, () -> server(level -> {
+            var wrecks = level.getEntitiesOfClass(Ship.class, me(level).getBoundingBox().inflate(120), s -> s.isSunken() && com.neighborsbear.notsofriendlyships.ship.PirateMark.of(s) == com.neighborsbear.notsofriendlyships.ship.PirateMark.ACTIVE);
+            NotSoFriendlyShips.LOGGER.info("[photo] me {} riding {} alive {} waters {} time {}", me(level).position(), me(level).getVehicle(), me(level).isAlive(), com.neighborsbear.notsofriendlyships.sea.PirateWaters.contains(level, me(level).getX(), me(level).getZ()), level.getGameTime());
+            NotSoFriendlyShips.LOGGER.info("[photo] found below: {} at {} blocks", wrecks.size(), wrecks.stream().map(s -> (int) s.distanceTo(me(level))).toList());
+            com.neighborsbear.notsofriendlyships.Config.DEEP_CHANCE.set(0.0);
+        }));
     }
 
     private static void press(net.minecraft.client.gui.components.events.ContainerEventHandler in, String word) {

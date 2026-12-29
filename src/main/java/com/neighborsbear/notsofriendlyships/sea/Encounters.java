@@ -28,7 +28,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /** 해적 바다를 지나는 배에게 가끔, 멀리서 해적선이 다가온다. */
 public final class Encounters {
@@ -36,11 +35,12 @@ public final class Encounters {
 
     public static void tick(ServerLevel level) {
         if (level.getGameTime() % EVERY != 0 || !Config.ENABLED.get() || level.getDifficulty() == Difficulty.PEACEFUL || !level.dimensionType().natural()) return;
+        Depths.search(level);
         for (ServerPlayer player : List.copyOf(level.players())) {
-            if (Fleet.count() >= Config.MAX_SHIPS.get()) return;
+            if (Fleet.count() >= Config.shipLimit(level.getServer().getPlayerCount())) return;
             if (!(player.getVehicle() instanceof Ship ship) || ship.getHelmsman() != player || !PirateShip.isPrey(ship) || Math.abs(ship.getSpeed()) < 0.05F) continue;
             if (!level.getBiome(ship.blockPosition()).is(BiomeTags.IS_OCEAN) || !PirateWaters.contains(level, ship.getX(), ship.getZ())) continue;
-            if (level.random.nextDouble() >= Config.CHANCE.get() || PirateShip.sailors(ship).stream().anyMatch(sailor -> Rest.of(level).isResting(sailor, level))) continue;
+            if (level.random.nextDouble() >= Config.CHANCE.get() || PirateShip.sailors(ship).stream().anyMatch(sailor -> Rest.of(level).isResting(sailor, level, ""))) continue;
             if (Fleet.of(level).ships().stream().anyMatch(other -> other.ship.distanceToSqr(ship) < 400 * 400)) continue;
             begin(level, ship, player);
         }
@@ -79,7 +79,7 @@ public final class Encounters {
             PirateShip out = PirateShip.launch(level, profile, id, at.x, water + 1, at.z, yaw, climateIndex(climate(level, pos)));
             if (out == null) return null;
             out.hunt(prey);
-            for (ServerPlayer sailor : PirateShip.sailors(prey)) Rest.of(level).rest(sailor, level);
+            for (ServerPlayer sailor : PirateShip.sailors(prey)) Rest.of(level).rest(sailor, level, "", Config.COOLDOWN_MINUTES.get());
             return out;
         }
         return null;
@@ -95,8 +95,8 @@ public final class Encounters {
     }
 
     /** 해적을 만난 사람이 언제까지 쉬는지 */
-    private static final class Rest extends SavedData {
-        private final Map<UUID, Long> until = new HashMap<>();
+    static final class Rest extends SavedData {
+        private final Map<String, Long> until = new HashMap<>();
 
         static Rest of(ServerLevel level) {
             return level.getServer().overworld().getDataStorage().computeIfAbsent(new Factory<>(Rest::new, Rest::load), "notsofriendlyships");
@@ -104,24 +104,24 @@ public final class Encounters {
 
         static Rest load(CompoundTag tag, HolderLookup.Provider registries) {
             Rest out = new Rest();
-            for (String key : tag.getAllKeys()) out.until.put(UUID.fromString(key), tag.getLong(key));
+            for (String key : tag.getAllKeys()) out.until.put(key, tag.getLong(key));
             return out;
         }
 
-        boolean isResting(ServerPlayer player, ServerLevel level) {
-            return level.getServer().overworld().getGameTime() < until.getOrDefault(player.getUUID(), 0L);
+        boolean isResting(ServerPlayer player, ServerLevel level, String kind) {
+            return level.getServer().overworld().getGameTime() < until.getOrDefault(kind + player.getUUID(), 0L);
         }
 
-        void rest(ServerPlayer player, ServerLevel level) {
+        void rest(ServerPlayer player, ServerLevel level, String kind, int minutes) {
             long now = level.getServer().overworld().getGameTime();
             until.values().removeIf(end -> end <= now);
-            until.put(player.getUUID(), now + Config.COOLDOWN_MINUTES.get() * 1200L);
+            until.put(kind + player.getUUID(), now + minutes * 1200L);
             setDirty();
         }
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-            until.forEach((id, end) -> tag.putLong(id.toString(), end));
+            until.forEach((id, end) -> tag.putLong(id, end));
             return tag;
         }
     }

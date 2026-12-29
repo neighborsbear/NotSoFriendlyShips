@@ -47,3 +47,37 @@ for i, (coat, trim, lining) in enumerate([((112, 26, 32), (214, 174, 74), (226, 
 s = Sheet(60); s.box(0, 0, 64, 32, (32, 28, 34), 7)
 for y in (11, 21): s.box(0, y, 64, 1, (208, 168, 72), 10)
 s.save('captain_hat')
+
+# 물에 잠긴 해적: 해진 옷, 뼈에 낀 이끼와 따개비, 물속에서 빛나는 눈
+def worn(s, n):
+    """군데군데 해지고 물풀이 붙은 옷"""
+    px = s.im.load()
+    for _ in range(n):
+        x, y = s.r.randrange(64), s.r.randrange(32)
+        if not px[x, y][3]: continue
+        if s.r.random() < 0.45: px[x, y] = (0, 0, 0, 0)
+        else:
+            for j in range(y, min(32, y + s.r.randint(1, 3))):
+                if px[x, j][3]: px[x, j] = shade((58, 104, 62), s.r, 14)
+s = Sheet(80); s.bandana((44, 96, 92), (28, 66, 66)); s.stripes((158, 172, 152), (46, 88, 92)); s.belt((48, 44, 36), (96, 150, 124)); s.trousers((62, 72, 60)); worn(s, 240); s.save('deckhand_3')
+s = Sheet(81); s.bandana((36, 74, 70), (22, 48, 50)); s.box(16, 20, 24, 8, (70, 70, 52)); s.box(20, 16, 16, 4, (70, 70, 52)); s.clear(22, 20, 4, 8); s.belt((40, 40, 34), (110, 140, 130)); s.trousers((52, 62, 56), 5); worn(s, 240); s.save('gunner_3')
+s = Sheet(82); s.coat((30, 72, 74), (142, 160, 88), (150, 164, 146)); s.belt((30, 34, 32), (142, 160, 88)); s.patch(); worn(s, 200); s.save('captain_3')
+s = Sheet(83); px = s.im.load()
+for x in range(64):
+    for y in range(32):
+        r = s.r.random()
+        if r < 0.1: c = shade((70, 118, 66), s.r, 14)
+        elif r < 0.125: c = shade((214, 206, 180), s.r, 10)
+        elif r < 0.14: c = shade((206, 112, 120), s.r, 10)
+        else: c = shade((38, 128, 128), s.r, 8)[:3] + (92,)
+        px[x, y] = c
+# 모자 겹은 비우고, 얼굴은 눈과 입이 보이게 옅은 물빛만 남긴다
+s.clear(32, 0, 32, 16)
+for x in range(8, 16):
+    for y in range(10, 16): px[x, y] = shade((38, 128, 128), s.r, 8)[:3] + (92,)
+s.save('drowned_bones')
+for name, rows in (('drowned_eyes', (12,)), ('drowned_skull_eyes', (12,))):
+    s = Sheet(84)
+    for y in rows:
+        for x in (9, 10, 13, 14): s.im.putpixel((x, y), (90, 235, 220, 255) if x in (10, 13) else (40, 170, 170, 255))
+    s.save(name)

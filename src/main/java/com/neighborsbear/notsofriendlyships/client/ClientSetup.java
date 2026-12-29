@@ -2,6 +2,9 @@ package com.neighborsbear.notsofriendlyships.client;
 
 import com.neighborsbear.notsofriendlyships.Content;
 import com.neighborsbear.notsofriendlyships.NotSoFriendlyShips;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.neighborsbear.notsofriendlyships.crew.BoneDart;
 import com.neighborsbear.notsofriendlyships.crew.Captain;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
 import net.minecraft.client.model.HumanoidModel;
@@ -12,10 +15,13 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.SkeletonRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.api.distmarker.Dist;
@@ -31,7 +37,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 public final class ClientSetup {
     static final ModelLayerLocation CLOTHES = new ModelLayerLocation(NotSoFriendlyShips.id("pirate"), "clothes");
     static final ModelLayerLocation HAT = new ModelLayerLocation(NotSoFriendlyShips.id("pirate"), "hat");
-    private static final String[] ZOMBIES = {"zombie/zombie", "zombie/zombie", "zombie/husk"}, SKELETONS = {"skeleton/skeleton", "skeleton/stray", "skeleton/bogged"};
+    private static final String[] ZOMBIES = {"zombie/zombie", "zombie/zombie", "zombie/husk", "zombie/drowned"}, SKELETONS = {"skeleton/skeleton", "skeleton/stray", "skeleton/bogged", "skeleton/stray"};
 
     public ClientSetup(IEventBus bus, ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
@@ -41,6 +47,7 @@ public final class ClientSetup {
         });
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> {
             event.registerEntityRenderer(Content.DECKHAND.get(), Deckhands::new);
+            event.registerEntityRenderer(Content.BONE_DART.get(), Darts::new);
             event.registerEntityRenderer(Content.GUNNER.get(), context -> new Bones<>(context, "gunner"));
             event.registerEntityRenderer(Content.CAPTAIN.get(), context -> new Bones<Captain>(context, "captain"));
         });
@@ -58,6 +65,23 @@ public final class ClientSetup {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
+    /** 헤엄칠 때 몸을 눕힌다 */
+    private static void swim(LivingEntity mob, PoseStack pose, float partial, float scale) {
+        float amount = mob.getSwimAmount(partial);
+        if (amount > 0) pose.rotateAround(Axis.XP.rotationDegrees(Mth.lerp(amount, 0, -65 - mob.getViewXRot(partial) * 0.5F)), 0, mob.getBbHeight() / 2 / scale, 0);
+    }
+
+    private static final class Darts extends ArrowRenderer<BoneDart> {
+        Darts(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(BoneDart dart) {
+            return ResourceLocation.withDefaultNamespace("textures/entity/projectiles/arrow.png");
+        }
+    }
+
     private static ResourceLocation body(String[] names, int climate) {
         return ResourceLocation.withDefaultNamespace("textures/entity/" + names[Math.floorMod(climate, names.length)] + ".png");
     }
@@ -65,7 +89,14 @@ public final class ClientSetup {
     private static final class Deckhands extends ZombieRenderer {
         Deckhands(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(new SeaLayer<>(this, false));
             addLayer(new ClothesLayer<>(this, context.getModelSet(), "deckhand"));
+        }
+
+        @Override
+        protected void setupRotations(Zombie mob, PoseStack pose, float bob, float yaw, float partial, float scale) {
+            super.setupRotations(mob, pose, bob, yaw, partial, scale);
+            swim(mob, pose, partial, scale);
         }
 
         @Override
@@ -77,7 +108,14 @@ public final class ClientSetup {
     private static final class Bones<T extends AbstractSkeleton & Pirate> extends SkeletonRenderer<T> {
         Bones(EntityRendererProvider.Context context, String clothes) {
             super(context, ModelLayers.SKELETON, ModelLayers.SKELETON_INNER_ARMOR, ModelLayers.SKELETON_OUTER_ARMOR);
+            addLayer(new SeaLayer<>(this, true));
             addLayer(new ClothesLayer<>(this, context.getModelSet(), clothes));
+        }
+
+        @Override
+        protected void setupRotations(T mob, PoseStack pose, float bob, float yaw, float partial, float scale) {
+            super.setupRotations(mob, pose, bob, yaw, partial, scale);
+            swim(mob, pose, partial, scale);
         }
 
         @Override

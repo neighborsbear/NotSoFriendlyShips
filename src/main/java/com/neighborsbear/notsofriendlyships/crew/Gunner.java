@@ -1,6 +1,7 @@
 package com.neighborsbear.notsofriendlyships.crew;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -10,10 +11,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.entity.monster.Skeleton;
 
@@ -25,6 +28,7 @@ public class Gunner extends Skeleton implements Pirate {
     public Gunner(EntityType<? extends Gunner> type, Level level) {
         super(type, level);
         Pirate.prepare(this);
+        moveControl = new Deep.Control(this);
     }
 
     @Override
@@ -56,15 +60,38 @@ public class Gunner extends Skeleton implements Pirate {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putInt("Climate", climate());
-        tag.putBoolean("AtSea", post.atSea);
+        Pirate.save(this, tag);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        setClimate(tag.getInt("Climate"));
-        post.atSea = tag.getBoolean("AtSea");
+        Pirate.load(this, tag);
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (!Deep.travel(this)) super.travel(input);
+    }
+
+    @Override
+    public void updateSwimming() {
+        Deep.pose(this);
+    }
+
+    @Override
+    public boolean isVisuallySwimming() {
+        return isSwimming() && !isPassenger();
+    }
+
+    @Override
+    public boolean requiresCustomPersistence() {
+        return super.requiresCustomPersistence() || Pirate.isOnGuard(this);
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return Pirate.name(this);
     }
 
     @Override
@@ -87,6 +114,7 @@ public class Gunner extends Skeleton implements Pirate {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData data) {
         data = super.finalizeSpawn(level, difficulty, reason, data);
+        Pirate.settle(this, level);
         arm();
         setCanPickUpLoot(false);
         return data;
@@ -95,5 +123,14 @@ public class Gunner extends Skeleton implements Pirate {
     public void arm() {
         for (EquipmentSlot slot : EquipmentSlot.values()) setItemSlot(slot, ItemStack.EMPTY);
         setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+    }
+
+    /** 물에 잠긴 포수의 살은 물속에서도 곧게 나간다 */
+    @Override
+    protected AbstractArrow getArrow(ItemStack arrow, float velocity, @Nullable ItemStack weapon) {
+        if (climate() != DROWNED) return super.getArrow(arrow, velocity, weapon);
+        BoneDart dart = new BoneDart(this, level(), weapon);
+        dart.setBaseDamageFromMob(velocity);
+        return dart;
     }
 }

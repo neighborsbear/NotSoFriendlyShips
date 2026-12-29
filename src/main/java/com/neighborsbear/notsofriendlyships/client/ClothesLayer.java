@@ -19,7 +19,7 @@ final class ClothesLayer<T extends LivingEntity, M extends HumanoidModel<T>> ext
     private static final ResourceLocation HAT = NotSoFriendlyShips.id("textures/entity/captain_hat.png");
     private final HumanoidModel<T> clothes;
     private final ModelPart hat;
-    private final ResourceLocation[] textures = new ResourceLocation[3];
+    private final ResourceLocation[] textures = new ResourceLocation[4];
     private final boolean captain;
 
     ClothesLayer(RenderLayerParent<T, M> parent, EntityModelSet models, String name) {
@@ -27,7 +27,7 @@ final class ClothesLayer<T extends LivingEntity, M extends HumanoidModel<T>> ext
         clothes = new HumanoidModel<>(models.bakeLayer(ClientSetup.CLOTHES));
         hat = models.bakeLayer(ClientSetup.HAT);
         captain = name.equals("captain");
-        for (int i = 0; i < 3; i++) textures[i] = NotSoFriendlyShips.id("textures/entity/" + name + "_" + i + ".png");
+        for (int i = 0; i < 4; i++) textures[i] = NotSoFriendlyShips.id("textures/entity/" + name + "_" + i + ".png");
     }
 
     @Override
@@ -35,7 +35,7 @@ final class ClothesLayer<T extends LivingEntity, M extends HumanoidModel<T>> ext
         if (mob.isInvisible()) return;
         // 갑판원은 저마다 다른 옷을, 포수와 선장은 바다의 기후에 맞는 옷을 입는다
         int kind = captain || !(mob instanceof com.neighborsbear.notsofriendlyships.crew.Deckhand) ? ((Pirate) mob).climate() : mob.getUUID().hashCode();
-        coloredCutoutModelCopyLayerRender(getParentModel(), clothes, textures[Math.floorMod(kind, 3)], pose, buffers, light, mob, limb, amount, age, yaw, pitch, partial, -1);
+        coloredCutoutModelCopyLayerRender(getParentModel(), clothes, textures[((Pirate) mob).climate() == Pirate.DROWNED ? 3 : Math.floorMod(kind, 3)], pose, buffers, light, mob, limb, amount, age, yaw, pitch, partial, -1);
         if (!captain) return;
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
