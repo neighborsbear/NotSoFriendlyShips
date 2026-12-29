@@ -6,6 +6,7 @@ license = "MIT"
 modId = "notsofriendlyships"
 version = "${mod_version}"
 displayName = "Not So Friendly Ships"
+logoFile = "logo.png"
 authors = "neighborsbear"
 description = '''
 Undead pirates sail the same ships, under the same wind and with the same guns as you do.

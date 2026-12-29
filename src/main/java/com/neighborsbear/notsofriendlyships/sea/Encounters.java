@@ -67,8 +67,9 @@ public final class Encounters {
         if (far < 48) return null;
         RandomSource random = level.random;
         for (int i = 0; i < 40; i++) {
-            // 보고 있지 않은 쪽을 먼저 고른다
-            float angle = i < 28 ? player.getYRot() + 180 + (random.nextFloat() - 0.5F) * 200 : random.nextFloat() * 360;
+            // 뒤에서 나타나면 같은 빠르기로는 따라잡지 못하므로 앞쪽 비스듬한 곳을 먼저 고르고, 보고 있는 쪽은 피한다
+            float angle = i < 28 ? prey.getYRot() + (random.nextBoolean() ? 1 : -1) * (35 + random.nextFloat() * 75) : random.nextFloat() * 360;
+            if (i < 24 && Mth.degreesDifferenceAbs(angle, player.getYRot()) < 45) continue;
             Vec3 at = prey.position().add(Helm.heading(angle).scale(far - random.nextInt(12)));
             float yaw = Helm.yawTo(prey.getX() - at.x, prey.getZ() - at.z);
             BlockPos pos = BlockPos.containing(at.x, water, at.z);

@@ -1,0 +1,8 @@
+onboardAccessibility:false
+tutorialStep:none
+pauseOnLostFocus:false
+narrator:0
+soundCategory_master:0.0
+lang:ko_kr
+renderDistance:12
+guiScale:2

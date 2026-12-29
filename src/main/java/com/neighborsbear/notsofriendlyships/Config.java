@@ -7,7 +7,7 @@ public final class Config {
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.BooleanValue ENABLED, BREAK_BLOCKS, CAPTURE, AVOID_CLAIMS;
-    public static final ModConfigSpec.IntValue SAFE_RADIUS, REGION_SIZE, SPAWN_DISTANCE, COOLDOWN_MINUTES, MAX_SHIPS, GIVE_UP_DISTANCE, GIVE_UP_SECONDS, WRECK_MINUTES;
+    public static final ModConfigSpec.IntValue SAFE_RADIUS, REGION_SIZE, SPAWN_DISTANCE, COOLDOWN_MINUTES, MAX_SHIPS, GIVE_UP_DISTANCE, GIVE_UP_SECONDS, BROADSIDE_SECONDS, WRECK_MINUTES;
     public static final ModConfigSpec.DoubleValue REGION_SHARE, CHANCE, PLAYER_CANNON_DAMAGE, TOLL_SHARE;
 
     static {
@@ -27,6 +27,7 @@ public final class Config {
         GIVE_UP_SECONDS = b.comment("Pirates give up when they cannot catch a ship for this many seconds").defineInRange("giveUpSeconds", 240, 10, 36000);
         BREAK_BLOCKS = b.comment("Pirate cannonballs break blocks").define("breakBlocks", false);
         PLAYER_CANNON_DAMAGE = b.comment("Damage of a direct hit of a pirate cannonball on a player, as a share of the Small Ships value").defineInRange("playerCannonDamage", 0.35, 0, 1);
+        BROADSIDE_SECONDS = b.comment("Seconds between two broadsides of the same pirate ship").defineInRange("broadsideSeconds", 8, 0, 600);
         TOLL_SHARE = b.comment("Share of the cargo pirates take from a ship that gives in").defineInRange("tollShare", 0.25, 0, 1);
         b.pop().push("prize");
         CAPTURE = b.comment("Players can steer a pirate ship after beating her crew").define("capture", false);

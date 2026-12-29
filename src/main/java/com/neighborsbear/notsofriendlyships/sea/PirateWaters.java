@@ -13,9 +13,14 @@ import org.jetbrains.annotations.Nullable;
  * 다른 모드가 소문 같은 데에 쓸 수 있다.
  */
 public final class PirateWaters {
-    public static boolean contains(ServerLevel level, double x, double z) {
+    /** 시작점 둘레의 안전한 바다. 쫓기던 배도 이리 들어오면 놓여난다. */
+    public static boolean isSafe(ServerLevel level, double x, double z) {
         BlockPos spawn = level.getSharedSpawnPos();
-        if (Math.hypot(x - spawn.getX(), z - spawn.getZ()) < Config.SAFE_RADIUS.get()) return false;
+        return Math.hypot(x - spawn.getX(), z - spawn.getZ()) < Config.SAFE_RADIUS.get();
+    }
+
+    public static boolean contains(ServerLevel level, double x, double z) {
+        if (isSafe(level, x, z)) return false;
         int size = Config.REGION_SIZE.get(), rx = Mth.floor(x / size), rz = Mth.floor(z / size);
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             float[] region = region(level.getSeed(), rx + dx, rz + dz, size);

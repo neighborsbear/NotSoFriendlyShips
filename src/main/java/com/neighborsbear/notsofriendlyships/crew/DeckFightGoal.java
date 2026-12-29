@@ -57,7 +57,8 @@ final class DeckFightGoal extends Goal {
         if (target == null) return;
         mob.getLookControl().setLookAt(target, 30, 30);
         if (wait > 0) wait--;
-        if (mob.isWithinMeleeAttackRange(target)) {
+        // 뱃전과 선루의 난간 너머로도 닿게 바닐라보다 조금 멀리 친다
+        if (mob.getBoundingBox().inflate(1.6, 1, 1.6).intersects(target.getBoundingBox())) {
             if (wait > 0) return;
             wait = 20;
             mob.swing(InteractionHand.MAIN_HAND);

@@ -9,6 +9,7 @@ import com.neighborsbear.notsofriendlyships.crew.Gunner;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
 import com.neighborsbear.notsofriendlyships.sail.Helm;
 import com.neighborsbear.notsofriendlyships.sea.Claims;
+import com.neighborsbear.notsofriendlyships.sea.PirateWaters;
 import com.neighborsbear.shipwright.deck.Paint;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.api.ShipRegistry;
@@ -67,7 +68,7 @@ public final class PirateShip {
     @Nullable
     private Ship target;
     private int moodTicks, chase, yielded, lonely, leaped, idle, near;
-    private long hailedAt = -1, angeredAt = Long.MIN_VALUE / 2;
+    private long nextBroadside, hailedAt = -1, angeredAt = Long.MIN_VALUE / 2;
     private boolean warned, provoked, over;
     private float damage;
     private Vec3 goal;
@@ -370,7 +371,7 @@ public final class PirateShip {
     private void hunt() {
         double far = Math.sqrt(target.distanceToSqr(ship));
         chase++;
-        if (far > Config.GIVE_UP_DISTANCE.get() || chase > Config.GIVE_UP_SECONDS.get() * 20) {
+        if (PirateWaters.isSafe(level, target.getX(), target.getZ()) || far > Config.GIVE_UP_DISTANCE.get() || chase > Config.GIVE_UP_SECONDS.get() * 20) {
             say("gave_up");
             enter(Mood.LEAVE);
             return;
@@ -424,7 +425,7 @@ public final class PirateShip {
 
     private void fire(Ship prey) {
         long now = level.getGameTime();
-        if (now % 3 != 0 || hailedAt >= 0 && warned && !provoked && now - hailedAt < GRACE || !(ship instanceof Cannonable)) return;
+        if (now % 3 != 0 || now < nextBroadside || hailedAt >= 0 && warned && !provoked && now - hailedAt < GRACE || !(ship instanceof Cannonable)) return;
         if (now % 60 == 0) {
             errorYaw = (float) level.random.nextGaussian() * profile.guns().error() * 0.5F;
             errorPitch = (float) level.random.nextGaussian() * profile.guns().error() * 0.35F;
@@ -446,6 +447,7 @@ public final class PirateShip {
                 if (fired == 0 && gun.getBoolean("Starboard") == aim.starboard() && gun.getBoolean("Ready")) fired = one(shooter, gun.getInt("Slot"));
             }
         } else fired = ShipBridge.fireBroadside(ship, shooter, aim.starboard());
+        if (fired > 0) nextBroadside = now + Config.BROADSIDE_SECONDS.get() * 20L;
         if (fired > 0 && !warned) {
             warned = true;
             hailedAt = now;
