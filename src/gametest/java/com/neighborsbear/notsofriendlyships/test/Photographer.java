@@ -124,7 +124,7 @@ public final class Photographer {
     }
 
     private static boolean wants(String part) {
-        return ONLY.equals("all") && !part.equals("logo") || ONLY.equals(part);
+        return ONLY.equals("all") && !part.matches("logo|guide") || ONLY.equals(part);
     }
 
     private static void plan() {
@@ -137,6 +137,7 @@ public final class Photographer {
         if (wants("fight")) fight("fight", "toll_takers", "smallships:caravel", true);
         if (wants("board")) fight("board", "reavers", "smallships:brigg", false);
         if (wants("meet")) meet();
+        if (wants("guide")) guide();
         if (wants("logo")) logo();
     }
 
@@ -265,6 +266,123 @@ public final class Photographer {
                 var ships = Fleet.of(mc.getSingleplayerServer().overworld()).ships();
                 if (second % 4 == 0) NotSoFriendlyShips.LOGGER.info("[photo] meet {}s ships {} {}", second, ships.size(), ships.stream().map(s -> s.mood() + " far " + (int) s.ship.distanceTo(mine[0]) + " aboard " + s.ship.getPassengers().size()).toList());
             });
+        }
+    }
+
+    /** 설명서에 넣을 장면. 실제 무리의 모습은 숨기고 검은 돛의 평범한 해적으로 찍는다. */
+    private static CrewProfile plain(boolean mercy) {
+        CrewProfile base = Sea.profile("toll_takers");
+        var look = new CrewProfile.Look(java.util.Optional.empty(), net.minecraft.world.item.DyeColor.BLACK, net.minecraft.world.item.DyeColor.BLACK, net.minecraft.world.item.DyeColor.WHITE, "dark_oak");
+        return new CrewProfile(1, base.ships(), base.when(), look, base.crew(), base.guns(), new CrewProfile.Manner(26, 2, 1, mercy), base.cargo());
+    }
+
+    private static void aimAt(Vec3 to, float down) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 d = to.subtract(mc.player.getEyePosition());
+        mc.player.setYRot(Helm.yawTo(d.x, d.z));
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())) + down);
+    }
+
+    private static void scene(String name, String mine, String type, boolean mercy, double dx, double dz, float yaw, boolean sail, boolean hunt, float down, int ticks, int every) {
+        double x = 9000 + Math.floorMod(name.hashCode(), 50) * 600;
+        Ship[] ship = new Ship[1];
+        PirateShip[] foe = new PirateShip[1];
+        add(60, () -> look(x, SEA + 6, 0, x, SEA, 20));
+        add(8, () -> server(level -> {
+            ship[0] = ShipRegistry.get(ResourceLocation.parse(mine)).summon(level, x, SEA + 1, 0);
+            level.addFreshEntity(ship[0]);
+            foe[0] = PirateShip.launch(level, plain(mercy), ResourceLocation.parse(type), x + dx, SEA + 1, dz, yaw, 0);
+            me(level).setGameMode(GameType.SURVIVAL);
+            me(level).startRiding(ship[0], true);
+            if (hunt) foe[0].hunt(ship[0]);
+            if (sail && ship[0] instanceof com.talhanation.smallships.world.entity.ship.abilities.Sailable) ShipBridge.pressSailKey(ship[0]);
+        }));
+        add(2, () -> Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        for (int t = 0; t < ticks; t++) {
+            int tick = t;
+            add(1, () -> {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.screen != null) mc.setScreen(null);
+                mc.options.keyUp.setDown(sail && tick < 60);
+                aimAt(foe[0].ship.position().add(0, 3, 0), down);
+                if (name.equals("far")) mc.player.setYRot(mc.player.getYRot() + 18);
+                if (tick % every == every - 1) {
+                    shoot("g_" + name + "_" + tick / every);
+                    var seen = mc.level.getEntity(foe[0].ship.getId());
+                    NotSoFriendlyShips.LOGGER.info("[photo] {} {} {} far {} drawn {} yaws {}", name, tick / every, foe[0].mood(), (int) foe[0].ship.distanceTo(ship[0]), seen != null && seen.shouldRenderAtSqrDistance(seen.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition())), (int) foe[0].ship.getYRot() + " " + foe[0].ship.position().subtract(ship[0].position()) + " dmg " + ship[0].getDamage());
+                }
+                // 포를 막 쏜 순간
+                if (name.equals("chase") && !mc.level.getEntitiesOfClass(com.talhanation.smallships.world.entity.projectile.AbstractCannonBall.class, foe[0].ship.getBoundingBox().inflate(40)).isEmpty()) shoot("g_smoke_" + tick);
+                server(level -> me(level).setHealth(20));
+            });
+        }
+        add(4, () -> {
+            Minecraft.getInstance().options.keyUp.setDown(false);
+            Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+            server(level -> foe[0].vanish());
+        });
+    }
+
+    private static void guide() {
+        scene("far", "smallships:cog", "smallships:caravel", true, 100, 30, 110, true, true, 4, 80, 10);
+        scene("chase", "smallships:cog", "smallships:galleon", true, 45, 20, 60, true, true, 5, 800, 100);
+        scene("board", "smallships:brigg", "smallships:brigg", false, 40, 0, 90, false, true, 12, 300, 15);
+        scene("row", "shipwright:rowboat", "smallships:caravel", true, 34, 24, 0, true, false, 5, 120, 15);
+        double x = 40000;
+        add(40, () -> look(x, SEA + 2.9, 3.4, x, SEA + 2.1, 0));
+        add(20, () -> server(level -> {
+            for (int i = -8; i <= 8; i++) for (int j = -8; j <= 3; j++) level.setBlock(net.minecraft.core.BlockPos.containing(x + i, SEA, j), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
+            for (int i = 0; i < 4; i++) {
+                Mob mob = (i % 2 == 0 ? com.neighborsbear.notsofriendlyships.Content.DECKHAND.get() : com.neighborsbear.notsofriendlyships.Content.GUNNER.get()).create(level);
+                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), net.minecraft.world.entity.MobSpawnType.COMMAND, null);
+                mob.setNoAi(true);
+                mob.moveTo(x - 1.8 + i * 1.2, SEA + 1, 0, 0, 0);
+                mob.setYBodyRot(0);
+                mob.setYHeadRot(0);
+                level.addFreshEntity(mob);
+            }
+        }));
+        add(4, () -> shoot("g_crew"));
+        // 이긴 배의 갑판에 선 사람
+        PirateShip[] foe = new PirateShip[1];
+        double z = 400;
+        add(60, () -> look(x + 14, SEA + 9, z - 12, x, SEA + 3, z));
+        add(20, () -> server(level -> {
+            foe[0] = PirateShip.launch(level, plain(true), ResourceLocation.parse("smallships:brigg"), x, SEA + 1, z, 0, 0);
+            Ship mine = ShipRegistry.get(ResourceLocation.parse("smallships:cog")).summon(level, x - 9, SEA + 1, z + 2);
+            level.addFreshEntity(mine);
+        }));
+        add(40, () -> server(level -> List.copyOf(foe[0].crew()).forEach(net.minecraft.world.entity.LivingEntity::discard)));
+        add(20, () -> server(level -> {
+            me(level).setGameMode(GameType.SURVIVAL);
+            me(level).startRiding(foe[0].ship, true);
+        }));
+        add(4, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.setYRot(130);
+            mc.player.setXRot(18);
+            NotSoFriendlyShips.LOGGER.info("[photo] prize {} riding {}", com.neighborsbear.notsofriendlyships.ship.PirateMark.of(foe[0].ship), mc.player.getVehicle());
+        });
+        add(4, () -> shoot("g_prize"));
+        add(20, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            var config = net.neoforged.fml.config.ModConfigs.getFileMap().get("notsofriendlyships-server.toml");
+            mc.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen.ConfigurationSectionScreen(null, net.neoforged.fml.config.ModConfig.Type.SERVER, config, net.minecraft.network.chat.Component.literal("Not So Friendly Ships")));
+        });
+        add(4, () -> shoot("g_config"));
+        add(10, () -> press(Minecraft.getInstance().screen, "편집"));
+        add(4, () -> shoot("g_config_meet"));
+    }
+
+    private static void press(net.minecraft.client.gui.components.events.ContainerEventHandler in, String word) {
+        for (var child : in.children()) {
+            if (child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().contains(word)) {
+                button.onPress();
+                return;
+            }
+            if (child instanceof net.minecraft.client.gui.components.events.ContainerEventHandler more) press(more, word);
         }
     }
 

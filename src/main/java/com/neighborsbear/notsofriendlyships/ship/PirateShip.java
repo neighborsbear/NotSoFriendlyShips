@@ -67,7 +67,7 @@ public final class PirateShip {
     private Mood mood = Mood.PROWL;
     @Nullable
     private Ship target;
-    private int moodTicks, chase, yielded, lonely, leaped, idle, near;
+    private int moodTicks, chase, yielded, lonely, leaped, idle, near, astern;
     private long nextBroadside, hailedAt = -1, angeredAt = Long.MIN_VALUE / 2;
     private boolean warned, provoked, over;
     private float damage;
@@ -419,6 +419,18 @@ public final class PirateShip {
         }
         Vec3 way = along.add(out.scale(Mth.clamp((range - far) / range * 1.6, -1.2, 1.2)));
         double lead = rel.dot(along);
+        // 앞뒤로 어긋나서 대포가 닿지 않으면, 잠깐 옆으로 틀어 한 번 쏘고 다시 쫓는다
+        boolean loaded = ship instanceof Cannonable && mood == Mood.HUNT && level.getGameTime() >= nextBroadside;
+        astern = moving && loaded && (Math.abs(lead) > 8 || astern > 40) ? astern + 1 : Math.min(astern, 0);
+        if (astern > 240) astern = -200;
+        else if (astern < 0) astern++;
+        if (astern > 40) {
+            Vec3 spot = target.position().add(Helm.heading(target.getYRot()).scale(target.getSpeed() * 25)).subtract(ship.position());
+            float bearing = Helm.yawTo(spot.x, spot.z);
+            float facing = bearing + (Mth.wrapDegrees(bearing - ship.getYRot()) > 0 ? -90 : 90);
+            helm.sail(ship.position().add(Helm.heading(facing).scale(60)), facing, 4, mind);
+            return;
+        }
         int power = !moving ? 2 : lead > 14 ? 1 : lead > 5 ? 2 : lead < -6 ? 4 : 3;
         helm.sail(target.position().add(way.scale(60)), Helm.yawTo(way.x, way.z), power, mind);
     }

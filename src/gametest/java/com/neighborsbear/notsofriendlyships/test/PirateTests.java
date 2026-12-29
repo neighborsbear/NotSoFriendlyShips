@@ -148,6 +148,41 @@ public class PirateTests {
         fights(helper, 5, "lanternless", "smallships:galleon", 360);
     }
 
+    @GameTest(template = "empty", timeoutTicks = 4400)
+    public static void mercifulGalleonHunts(GameTestHelper helper) {
+        fights(helper, 10, "storm_chasers", "smallships:galleon", 360);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 4400)
+    public static void fewGunsStillFire(GameTestHelper helper) {
+        fights(helper, 11, "toll_takers", "smallships:galleon", 100000);
+    }
+
+    /** 곧게 달아나는 더 빠른 배에게도 한 번은 쏜다 */
+    @GameTest(template = "empty", timeoutTicks = 1500)
+    public static void sternChaseStillFires(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 12, 320);
+        Ship prey = sea.ship("smallships:cog", 0, -290, 0);
+        sea.sailor(prey);
+        PirateShip pirates = sea.pirates("toll_takers", "smallships:galleon", 45, -270, 60);
+        pirates.hunt(prey);
+        int[] t = {0, 0};
+        helper.onEachTick(() -> {
+            if (t[0] < 0) return;
+            t[0]++;
+            sea.heal();
+            Sea.drive(prey, 4, false, false);
+            Vec3 rel = pirates.ship.position().subtract(prey.position());
+            if (t[0] % 100 == 0) log("stern t={} far {} lead {} yaw {} prey damage {}", t[0], (int) rel.length(), (int) rel.z, (int) pirates.ship.getYRot(), prey.getDamage());
+            if (!sea.level.getEntitiesOfClass(AbstractCannonBall.class, pirates.ship.getBoundingBox().inflate(30)).isEmpty() && t[1] == 0) log("stern chaser fired after {}", t[1] = t[0]);
+            if (prey.getDamage() < 5) return;
+            log("stern chaser hit after {}", t[0]);
+            t[0] = -1;
+            sea.close();
+            helper.succeed();
+        });
+    }
+
     /** 돛을 내리면 짐 일부만 받고 떠난다 */
     @GameTest(template = "empty", timeoutTicks = 3600)
     public static void yieldingEndsIt(GameTestHelper helper) {
