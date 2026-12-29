@@ -20,13 +20,19 @@ public final class PirateWaters {
     }
 
     public static boolean contains(ServerLevel level, double x, double z) {
-        if (isSafe(level, x, z)) return false;
+        return name(level, x, z) != null;
+    }
+
+    /** 이 자리가 속한 해적 바다의 이름. 같은 바다에서는 늘 같다. 해적 바다가 아니면 null. */
+    @Nullable
+    public static String name(ServerLevel level, double x, double z) {
+        if (isSafe(level, x, z)) return null;
         int size = Config.REGION_SIZE.get(), rx = Mth.floor(x / size), rz = Mth.floor(z / size);
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             float[] region = region(level.getSeed(), rx + dx, rz + dz, size);
-            if (region != null && Math.hypot(x - region[0], z - region[1]) < region[2]) return true;
+            if (region != null && Math.hypot(x - region[0], z - region[1]) < region[2]) return (rx + dx) + "," + (rz + dz);
         }
-        return false;
+        return null;
     }
 
     /** 가까운 해적 바다의 가운데. 땅일 수도 있다. 없으면 null. */

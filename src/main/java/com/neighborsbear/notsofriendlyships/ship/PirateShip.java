@@ -9,7 +9,9 @@ import com.neighborsbear.notsofriendlyships.crew.Gunner;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
 import com.neighborsbear.notsofriendlyships.sail.Helm;
 import com.neighborsbear.notsofriendlyships.sea.Claims;
+import com.neighborsbear.notsofriendlyships.sea.Logbook;
 import com.neighborsbear.notsofriendlyships.sea.PirateWaters;
+import com.neighborsbear.notsofriendlyships.sea.Wrecks;
 import com.neighborsbear.shipwright.deck.Paint;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.api.ShipRegistry;
@@ -18,6 +20,8 @@ import com.talhanation.smallships.world.entity.ship.Ship;
 import com.talhanation.smallships.world.entity.ship.abilities.Bannerable;
 import com.talhanation.smallships.world.entity.ship.abilities.Cannonable;
 import com.talhanation.smallships.world.item.CannonBallItem;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -49,6 +53,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.UUID;
 import java.util.List;
 
 /** 바다에 떠 있는 해적선 한 척과 그 배가 하려는 일. */
@@ -70,6 +75,9 @@ public final class PirateShip {
     private int moodTicks, chase, yielded, lonely, leaped, idle, near, astern;
     private long nextBroadside, hailedAt = -1, angeredAt = Long.MIN_VALUE / 2;
     private boolean warned, provoked, over;
+    /** 이 만남을 겪은 사람들과 그 자리 */
+    private List<UUID> met = List.of();
+    private BlockPos metAt;
     private float damage;
     private Vec3 goal;
     @Nullable
@@ -238,6 +246,8 @@ public final class PirateShip {
     /** 만남이 이 배에서 시작되었을 때 쫓을 배를 정해 준다 */
     public void hunt(Ship prey) {
         target = prey;
+        met = sailors(prey).stream().map(Entity::getUUID).toList();
+        metAt = prey.blockPosition();
         enter(Mood.HUNT);
     }
 
@@ -687,6 +697,7 @@ public final class PirateShip {
         ship.getPersistentData().putLong(Fleet.BEATEN_AT, level.getGameTime());
         ship.updateControls(false, false, false, false, null);
         if (target != null) for (ServerPlayer player : sailors(target)) player.displayClientMessage(Component.translatable("message.notsofriendlyships." + line), false);
+        if (ship.isSinking() && target != null) Wrecks.crew(ship, sailors(target).stream().map(Entity::getUUID).toList());
         disband();
     }
 
@@ -695,6 +706,7 @@ public final class PirateShip {
             Pirate.Post post = ((Pirate) mob).post();
             post.loose = true;
         }
+        if (!met.isEmpty()) Logbook.of(level.getServer()).met(level, metAt, met);
         over = true;
     }
 

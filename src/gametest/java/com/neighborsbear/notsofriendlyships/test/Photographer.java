@@ -124,10 +124,11 @@ public final class Photographer {
     }
 
     private static boolean wants(String part) {
-        return ONLY.equals("all") && !part.matches("logo|guide") || ONLY.equals(part);
+        return ONLY.equals("all") && !part.matches("logo|guide|wreck") || ONLY.equals(part);
     }
 
     private static void plan() {
+        if (wants("wreck")) wreck();
         add(20, () -> {
             Minecraft.getInstance().options.hideGui = true;
             Minecraft.getInstance().options.renderDistance().set(12);
@@ -365,6 +366,69 @@ public final class Photographer {
             NotSoFriendlyShips.LOGGER.info("[photo] prize {} riding {}", com.neighborsbear.notsofriendlyships.ship.PirateMark.of(foe[0].ship), mc.player.getVehicle());
         });
         add(4, () -> shoot("g_prize"));
+        settings();
+        add(10, () -> press(Minecraft.getInstance().screen, "편집"));
+        add(4, () -> shoot("g_config_meet"));
+    }
+
+    /** 가라앉은 배와 물 위의 거품, 지도책의 표시 */
+    private static void wreck() {
+        double[] at = new double[2];
+        Ship[] ship = new Ship[1];
+        add(20, () -> server(level -> {
+            var found = com.neighborsbear.notsofriendlyships.sea.PirateWaters.nearest(level, 0, 0, 8);
+            at[0] = found.x;
+            at[1] = found.y;
+        }));
+        add(80, () -> look(at[0], SEA + 8, at[1] - 16, at[0], SEA, at[1]));
+        add(40, () -> server(level -> {
+            for (int i = -14; i <= 14; i++) for (int j = -9; j <= 9; j++) for (int y = SEA - 12; y <= SEA + 1; y++)
+                if (i * i / 196.0 + j * j / 81.0 < 1 - Math.max(0, y - SEA) * 0.3) level.setBlock(net.minecraft.core.BlockPos.containing(at[0] + 36 + i, y, at[1] + 20 + j), (y > SEA ? Blocks.GRASS_BLOCK : Blocks.SAND).defaultBlockState(), 2);
+            ship[0] = ShipRegistry.get(ResourceLocation.parse("smallships:cog")).summon(level, at[0], SEA + 1, at[1]);
+            level.addFreshEntity(ship[0]);
+            ((com.talhanation.smallships.world.entity.ship.ContainerShip) ship[0]).setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 9));
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("map_atlases:atlas"));
+            if (item != net.minecraft.world.item.Items.AIR) me(level).getInventory().setItem(0, new net.minecraft.world.item.ItemStack(item));
+            me(level).setGameMode(GameType.SURVIVAL);
+            me(level).startRiding(ship[0], true);
+            var book = com.neighborsbear.notsofriendlyships.sea.Logbook.of(level.getServer());
+            book.met(level, ship[0].blockPosition().offset(-34, 0, -22), List.of(me(level).getUUID()));
+        }));
+        add(400, () -> server(level -> {
+            ship[0].startSinking();
+            me(level).addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 9999));
+        }));
+        add(30, () -> look(at[0] + 4, SEA + 5, at[1] - 13, at[0], SEA, at[1]));
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            add(7, () -> {
+                shoot("w_bubbles_" + n);
+                NotSoFriendlyShips.LOGGER.info("[photo] particles {} wreck {} {}", Minecraft.getInstance().particleEngine.countParticles(), ship[0].position(), ship[0].isSunken());
+            });
+        }
+        add(40, () -> look(at[0] + 7, SEA - 5, at[1] - 9, at[0], SEA - 9, at[1]));
+        add(4, () -> shoot("w_deep"));
+        add(20, () -> server(level -> {
+            me(level).teleportTo(at[0] + 28, SEA + 3, at[1] + 18);
+            me(level).setGameMode(GameType.SURVIVAL);
+        }));
+        add(60, () -> Minecraft.getInstance().player.setYRot(120));
+        add(4, () -> shoot("w_beam"));
+        add(60, () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.player.getInventory().selected = 0;
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        });
+        add(4, () -> shoot("w_map"));
+        add(10, () -> {
+            Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.ChatScreen(""));
+            Minecraft.getInstance().player.connection.sendCommand("notsofriendlyships logbook");
+        });
+        add(4, () -> shoot("w_log"));
+        settings();
+    }
+
+    private static void settings() {
         add(20, () -> {
             Minecraft mc = Minecraft.getInstance();
             mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -372,8 +436,6 @@ public final class Photographer {
             mc.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen.ConfigurationSectionScreen(null, net.neoforged.fml.config.ModConfig.Type.SERVER, config, net.minecraft.network.chat.Component.literal("Not So Friendly Ships")));
         });
         add(4, () -> shoot("g_config"));
-        add(10, () -> press(Minecraft.getInstance().screen, "편집"));
-        add(4, () -> shoot("g_config_meet"));
     }
 
     private static void press(net.minecraft.client.gui.components.events.ContainerEventHandler in, String word) {

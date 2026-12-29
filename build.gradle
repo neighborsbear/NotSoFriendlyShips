@@ -36,6 +36,8 @@ repositories {
 }
 
 sourceSets {
+    // Boundless Atlas의 이름과 모양만 적은 것. 컴파일할 때만 쓰고 jar에는 들어가지 않는다.
+    stubs
     // 시험용 코드. 배포하는 jar에는 들어가지 않는다.
     gametest {
         compileClasspath += main.output + main.compileClasspath
@@ -45,6 +47,7 @@ sourceSets {
 
 neoForge {
     version = neo_version
+    addModdingDependenciesTo(sourceSets.stubs)
     runs {
         client { client() }
         // 단계마다 사진을 찍고 끝난다 (Photographer)
@@ -62,6 +65,8 @@ dependencies {
     implementation "curse.maven:not-so-small-ships-1911294:${notsosmallships_file}"
     // 있으면 보호된 땅을 피한다
     compileOnly "maven.modrinth:open-parties-and-claims:${opac_file}"
+    // 있으면 지도책에 표시한다
+    compileOnly sourceSets.stubs.output
     // Small Ships가 안에 담고 있는 설정 API. 실행할 때는 그쪽 것을 쓴다.
     compileOnly('fuzs.forgeconfigapiport:forgeconfigapiport-neoforge:21.1.0') { transitive = false }
 }

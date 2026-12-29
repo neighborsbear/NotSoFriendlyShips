@@ -6,8 +6,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class Config {
     public static final ModConfigSpec SPEC;
 
-    public static final ModConfigSpec.BooleanValue ENABLED, BREAK_BLOCKS, CAPTURE, AVOID_CLAIMS;
-    public static final ModConfigSpec.IntValue SAFE_RADIUS, REGION_SIZE, SPAWN_DISTANCE, COOLDOWN_MINUTES, MAX_SHIPS, GIVE_UP_DISTANCE, GIVE_UP_SECONDS, BROADSIDE_SECONDS, WRECK_MINUTES;
+    public static final ModConfigSpec.BooleanValue ENABLED, BREAK_BLOCKS, CAPTURE, AVOID_CLAIMS, TELL_WRECKS, MARK_ATLAS;
+    public static final ModConfigSpec.IntValue SAFE_RADIUS, REGION_SIZE, SPAWN_DISTANCE, COOLDOWN_MINUTES, MAX_SHIPS, GIVE_UP_DISTANCE, GIVE_UP_SECONDS, BROADSIDE_SECONDS, WRECK_MINUTES, SUNKEN_MINUTES;
     public static final ModConfigSpec.DoubleValue REGION_SHARE, CHANCE, PLAYER_CANNON_DAMAGE, TOLL_SHARE;
 
     static {
@@ -32,6 +32,10 @@ public final class Config {
         b.pop().push("prize");
         CAPTURE = b.comment("Players can steer a pirate ship after beating her crew").define("capture", false);
         WRECK_MINUTES = b.comment("Minutes until an abandoned pirate ship goes down").defineInRange("abandonedMinutes", 20, 1, 100000);
+        b.pop().push("logbook");
+        SUNKEN_MINUTES = b.comment("A sunken ship stays at least this many minutes. Only time with players nearby counts. The Small Ships setting is used where it is longer").defineInRange("sunkenMinutes", 120, 0, 100000);
+        TELL_WRECKS = b.comment("Tell the last sailors where their ship went down, and let bubbles rise above a wreck").define("tellWrecks", true);
+        MARK_ATLAS = b.comment("Mark wrecks and seas where pirates were met in the Boundless Atlas of those who were there").define("markAtlas", true);
         b.pop();
         SPEC = b.build();
     }

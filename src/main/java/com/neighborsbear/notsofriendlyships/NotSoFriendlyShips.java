@@ -2,7 +2,9 @@ package com.neighborsbear.notsofriendlyships;
 
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
 import com.neighborsbear.notsofriendlyships.sea.Encounters;
+import com.neighborsbear.notsofriendlyships.sea.Logbook;
 import com.neighborsbear.notsofriendlyships.sea.PirateWaters;
+import com.neighborsbear.notsofriendlyships.sea.Wrecks;
 import com.neighborsbear.notsofriendlyships.ship.CrewProfile;
 import com.neighborsbear.notsofriendlyships.ship.Fleet;
 import com.neighborsbear.notsofriendlyships.ship.PirateMark;
@@ -51,6 +53,7 @@ public class NotSoFriendlyShips {
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         Content.register(bus);
         NeoForge.EVENT_BUS.register(Fleet.Events.class);
+        NeoForge.EVENT_BUS.register(Wrecks.class);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new CrewProfile.Loader()));
         NeoForge.EVENT_BUS.addListener(NotSoFriendlyShips::explode);
         NeoForge.EVENT_BUS.addListener(NotSoFriendlyShips::hit);
@@ -97,17 +100,18 @@ public class NotSoFriendlyShips {
     }
 
     private static void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal(ID).requires(source -> source.hasPermission(2))
-                .then(Commands.literal("summon").executes(context -> summon(context.getSource(), null))
+        event.getDispatcher().register(Commands.literal(ID)
+                .then(Commands.literal("logbook").executes(context -> Logbook.of(context.getSource().getServer()).read(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("summon").requires(source -> source.hasPermission(2)).executes(context -> summon(context.getSource(), null))
                         .then(Commands.argument("crew", ResourceLocationArgument.id()).suggests((context, builder) -> SharedSuggestionProvider.suggestResource(CrewProfile.all().keySet(), builder))
                                 .executes(context -> summon(context.getSource(), ResourceLocationArgument.getId(context, "crew")))))
-                .then(Commands.literal("waters").executes(context -> {
+                .then(Commands.literal("waters").requires(source -> source.hasPermission(2)).executes(context -> {
                     CommandSourceStack source = context.getSource();
                     boolean here = PirateWaters.contains(source.getLevel(), source.getPosition().x, source.getPosition().z);
                     source.sendSuccess(() -> Component.translatable("commands.notsofriendlyships.waters." + here), false);
                     return here ? 1 : 0;
                 }))
-                .then(Commands.literal("clear").executes(context -> {
+                .then(Commands.literal("clear").requires(source -> source.hasPermission(2)).executes(context -> {
                     int count = 0;
                     for (PirateShip ship : java.util.List.copyOf(Fleet.of(context.getSource().getLevel()).ships())) {
                         ship.vanish();

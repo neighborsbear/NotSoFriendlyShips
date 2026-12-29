@@ -5,7 +5,7 @@
 [Small Ships](https://github.com/talhanation/smallships)와 [Not So Small Ships](https://github.com/neighborsbear/NotSoSmallShips)를 쓰는 해적선 모드 (Minecraft 1.21.1, NeoForge). 항해하다 보면 멀리서 그리 친절하지 않은 돛이 다가옵니다.
 
 ## 만나는 곳
-- 해적이 다니는 바다는 월드마다 정해져 있습니다. 한 번 겪은 바다는 언제나 그런 바다이니 지도에 적어 두세요.
+- 해적이 다니는 바다는 월드마다 정해져 있습니다. 한 번 겪은 바다는 언제나 그런 바다입니다. [Boundless Atlas](https://github.com/neighborsbear/BoundlessAtlas)가 있으면 만난 사람의 지도책에 저절로 표시됩니다.
 - 시작점에서 3,000블록 안은 안전합니다. 쫓기다가 이 안으로 들어와도 놓아줍니다.
 - 돛을 올리고 나아가는 배만 만납니다. 노 젓는 배, 바닐라 보트, 크리에이티브 플레이어는 건드리지 않습니다.
 - 한 번 만난 사람은 40분 동안 다시 만나지 않습니다.
@@ -18,8 +18,14 @@
 - 해적의 포탄은 블록을 부수지 않습니다.
 - 해적 무리는 10가지이고 저마다 배, 싸우는 방식, 짐이 다릅니다. 무엇이 있는지는 적지 않습니다.
 
+## 가라앉은 배
+- 배가 가라앉으면 마지막에 탔던 사람에게 자리를 알려 줍니다. 짐은 배와 함께 바다 밑에 남습니다.
+- 가라앉은 배는 120분 동안 남고(가까이에 사람이 있는 시간만 셈), 그 위로 거품이 올라옵니다. 웅크린 채 우클릭하면 짐칸이 열립니다.
+- Boundless Atlas가 있으면 지도책과 실제 바다에 표시되고, 짐을 다 건지면 지워집니다.
+- `/notsofriendlyships logbook`: 가라앉은 배와 해적을 만난 바다의 자리를 봅니다 (누구나).
+
 ## 서버 설정
-`notsofriendlyships-server.toml`에서 안전한 거리, 해적 바다의 비율, 만날 확률, 쉬는 시간, 동시에 나오는 배의 수, 포격 간격, 포탄의 블록 파괴, 배 빼앗기 등을 바꿀 수 있습니다. 해적은 서버의 시뮬레이션 거리 안에서 나타나므로 7 이상이어야 합니다.
+`notsofriendlyships-server.toml`에서 안전한 거리, 해적 바다의 비율, 만날 확률, 쉬는 시간, 동시에 나오는 배의 수, 포격 간격, 포탄의 블록 파괴, 배 빼앗기, 가라앉은 배가 남는 시간 등을 바꿀 수 있습니다. 해적은 서버의 시뮬레이션 거리 안에서 나타나므로 7 이상이어야 합니다.
 
 - `/notsofriendlyships summon`: 타고 있는 배 앞에 해적을 부릅니다 (관리자).
 - `/notsofriendlyships waters`: 지금 있는 곳이 해적 바다인지 알려 줍니다 (관리자, 스포일러).
@@ -29,5 +35,8 @@
 
 ## 필요한 모드
 Small Ships 2.0.2 이상, Not So Small Ships 1.0.0 이상 (1.21.1). 두 모드의 파일은 들어 있지 않습니다.
+
+## 다른 모드에서 쓰기
+`com.neighborsbear.notsofriendlyships.sea.PirateWaters`의 `nearest(level, x, z, regions)`는 가까운 해적 바다의 가운데를, `contains(level, x, z)`는 그 자리가 해적 바다인지를 알려 줍니다.
 
 라이선스: [MIT](LICENSE). 로고는 게임에서 찍은 장면이며, 글꼴은 Anton(SIL OFL)입니다.

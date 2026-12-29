@@ -5,6 +5,7 @@ import com.neighborsbear.notsofriendlyships.NotSoFriendlyShips;
 import com.neighborsbear.notsofriendlyships.crew.Deckhand;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
 import com.neighborsbear.notsofriendlyships.sail.Helm;
+import com.neighborsbear.notsofriendlyships.sea.Logbook;
 import com.neighborsbear.notsofriendlyships.sea.PirateWaters;
 import com.neighborsbear.notsofriendlyships.ship.CrewProfile;
 import com.neighborsbear.notsofriendlyships.ship.Fleet;
@@ -319,5 +320,95 @@ public class PirateTests {
         log("pirate waters cover {}%", in.get() * 100 / all);
         helper.assertTrue(in.get() * 100 / all > 5 && in.get() * 100 / all < 40, "share " + in.get() * 100 / all);
         helper.succeed();
+    }
+
+    private static void sunkenTime(Ship ship, int ticks) {
+        try {
+            java.lang.invoke.MethodHandles.privateLookupIn(Ship.class, java.lang.invoke.MethodHandles.lookup()).findVarHandle(Ship.class, "sunkenTime", int.class).set(ship, ticks);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** 가라앉은 배는 자리를 알려 주고, Small Ships의 시간보다 오래 남고, 짐을 건질 수 있고, 사라지면 기록에서도 빠진다 */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void wreckIsRemembered(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 14, 96);
+        Ship ship = sea.ship("smallships:cog", 0, 0, 0);
+        ServerPlayer owner = sea.sailor(ship), stranger = sea.sailor(sea.ship("smallships:cog", 50, 0, 0));
+        ((ContainerShip) ship).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        Logbook book = Logbook.of(sea.level.getServer());
+        helper.runAfterDelay(30, ship::startSinking);
+        int[] at = {0};
+        helper.onEachTick(() -> {
+            if (!ship.isSunken()) return;
+            at[0]++;
+            if (at[0] == 60) {
+                List<Logbook.Entry> page = book.of(owner.getUUID());
+                log("wreck {} depth {}", page, ship.getY() - Sea.WATER);
+                helper.assertTrue(page.size() == 1 && page.getFirst().kind() == Logbook.Kind.WRECK, "logbook: " + page);
+                helper.assertTrue(Math.abs(page.getFirst().x() - ship.getX()) < 2 && Math.abs(page.getFirst().z() - ship.getZ()) < 2, "wrong place");
+                helper.assertTrue(page.getFirst().name().equals("Sunken ship"), "name: " + page.getFirst().name());
+                helper.assertTrue(book.of(stranger.getUUID()).isEmpty(), "a stranger knows the wreck");
+                helper.assertTrue(book.read(owner) == 1, "command");
+                owner.setShiftKeyDown(true);
+                owner.teleportTo(ship.getX(), ship.getY() + 1, ship.getZ());
+                ship.interact(owner, net.minecraft.world.InteractionHand.MAIN_HAND);
+                boolean seen = owner.containerMenu.slots.stream().anyMatch(slot -> slot.getItem().is(Items.DIAMOND));
+                helper.assertTrue(seen, "the hold of a wreck does not open");
+                owner.closeContainer();
+                sunkenTime(ship, 16 * 1200);
+            } else if (at[0] == 70) {
+                helper.assertTrue(!ship.isRemoved(), "the wreck did not linger");
+                sunkenTime(ship, 121 * 1200);
+            } else if (at[0] == 80) {
+                helper.assertTrue(ship.isRemoved(), "the wreck stays forever");
+                helper.assertTrue(book.of(owner.getUUID()).isEmpty(), "still in the logbook");
+                sea.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    /** 해적을 만난 사람만, 같은 바다는 한 번만 적는다. 지도책이 있으면 그 지도에 표시되고, 배가 사라지면 지워진다. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void metWatersAreMarked(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 15, 96);
+        Ship ship = sea.ship("smallships:cog", 0, 0, 0);
+        ServerPlayer player = sea.sailor(ship), stranger = sea.sailor(ship);
+        var found = PirateWaters.nearest(sea.level, sea.x, sea.z, 8);
+        helper.assertTrue(found != null, "no pirate waters");
+        net.minecraft.core.BlockPos met = net.minecraft.core.BlockPos.containing(found.x, 63, found.y);
+        Logbook book = Logbook.of(sea.level.getServer());
+        book.met(sea.level, met, List.of(player.getUUID()));
+        book.met(sea.level, met.offset(5, 0, 5), List.of(player.getUUID()));
+        helper.assertTrue(book.of(player.getUUID()).size() == 1 && book.of(stranger.getUUID()).isEmpty(), "logbook: " + book.of(player.getUUID()));
+        java.util.UUID wreck = java.util.UUID.randomUUID();
+        book.wreck(sea.level, wreck, ship.blockPosition(), List.of(player.getUUID()), "Test", false);
+        if (!net.neoforged.fml.ModList.get().isLoaded("boundless_atlas")) {
+            sea.close();
+            helper.succeed();
+            return;
+        }
+        int[] t = {0};
+        ItemStack atlas = new ItemStack(BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("map_atlases:atlas")));
+        helper.onEachTick(() -> {
+            t[0]++;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+            if (t[0] == 60) {
+                helper.assertTrue(book.of(player.getUUID()).stream().noneMatch(e -> e.state() != 0), "marked without an atlas");
+                player.getInventory().setItem(0, atlas);
+            } else if (t[0] == 160) {
+                var pins = bear.boundlessatlas.server.Cartographer.survey(player, player.getInventory().getItem(0)).pins;
+                log("pins {}", pins);
+                helper.assertTrue(pins.size() == 2, "pins: " + pins);
+                book.salvaged(wreck);
+            } else if (t[0] == 260) {
+                var pins = bear.boundlessatlas.server.Cartographer.survey(player, player.getInventory().getItem(0)).pins;
+                helper.assertTrue(pins.size() == 1, "the wreck is still marked: " + pins);
+                sea.close();
+                helper.succeed();
+            }
+        });
     }
 }
