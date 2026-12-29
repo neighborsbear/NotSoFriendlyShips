@@ -1,0 +1,31 @@
+{
+  "weight": 12,
+  "ships": [
+    "smallships:brigg"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.reavers",
+    "weapon": "minecraft:iron_axe",
+    "deckhands": 5,
+    "gunners": 2
+  },
+  "guns": {
+    "per_side": 2,
+    "ammo": "smallships:grape_shot",
+    "rounds": 32,
+    "error": 3.0
+  },
+  "cargo": "notsofriendlyships:cargo/medium",
+  "look": {
+    "paint": "red",
+    "sails": "red",
+    "flag": "red",
+    "mark": "black"
+  },
+  "manner": {
+    "range": 16,
+    "boards": 5,
+    "courage": 0.85,
+    "mercy": false
+  }
+}

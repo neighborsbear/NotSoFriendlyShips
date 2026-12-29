@@ -1,0 +1,32 @@
+{
+  "weight": 9,
+  "ships": [
+    "smallships:galleon"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.storm_chasers",
+    "weapon": "minecraft:diamond_axe",
+    "deckhands": 5,
+    "gunners": 4
+  },
+  "guns": {
+    "per_side": 4,
+    "ammo": "smallships:chained_shot",
+    "rounds": 56,
+    "error": 2.0
+  },
+  "cargo": "notsofriendlyships:cargo/large",
+  "when": {
+    "storm": true
+  },
+  "look": {
+    "paint": "cyan",
+    "sails": "cyan",
+    "mark": "white"
+  },
+  "manner": {
+    "range": 24,
+    "boards": 4,
+    "courage": 0.85
+  }
+}

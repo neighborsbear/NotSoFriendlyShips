@@ -1,0 +1,288 @@
+package com.neighborsbear.notsofriendlyships.test;
+
+import com.neighborsbear.notsofriendlyships.Config;
+import com.neighborsbear.notsofriendlyships.NotSoFriendlyShips;
+import com.neighborsbear.notsofriendlyships.crew.Deckhand;
+import com.neighborsbear.notsofriendlyships.crew.Pirate;
+import com.neighborsbear.notsofriendlyships.sail.Helm;
+import com.neighborsbear.notsofriendlyships.sea.PirateWaters;
+import com.neighborsbear.notsofriendlyships.ship.CrewProfile;
+import com.neighborsbear.notsofriendlyships.ship.Fleet;
+import com.neighborsbear.notsofriendlyships.ship.PirateMark;
+import com.neighborsbear.notsofriendlyships.ship.PirateShip;
+import com.neighborsbear.notsofriendlyships.ship.PirateShip.Mood;
+import com.talhanation.smallships.api.ShipBridge;
+import com.talhanation.smallships.api.ShipRegistry;
+import com.talhanation.smallships.world.entity.projectile.AbstractCannonBall;
+import com.talhanation.smallships.world.entity.ship.ContainerShip;
+import com.talhanation.smallships.world.entity.ship.Ship;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+@GameTestHolder(NotSoFriendlyShips.ID)
+@PrefixGameTestTemplate(false)
+public class PirateTests {
+    private static void log(String text, Object... args) {
+        NotSoFriendlyShips.LOGGER.info("[test] " + text, args);
+    }
+
+    /** 모든 선원 무리가 제대로 읽히고, 배에 다 타고, 선장이 키를 잡는다 */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void everyCrewSails(GameTestHelper helper) {
+        helper.assertTrue(CrewProfile.all().size() == 10, "crews: " + CrewProfile.all().size());
+        Sea sea = new Sea(helper, 0, 320);
+        int[] n = {0};
+        List<PirateShip> made = new java.util.ArrayList<>();
+        CrewProfile.all().forEach((id, profile) -> profile.ships().forEach(ship -> {
+            helper.assertTrue(ShipRegistry.get(ship) != null, id + ": no ship " + ship);
+            PirateShip pirates = sea.pirates(id.getPath(), ship.toString(), -200 + n[0] % 5 * 90, -200 + n[0] / 5 * 100, 0);
+            made.add(pirates);
+            n[0]++;
+        }));
+        helper.runAfterDelay(20, () -> {
+            for (PirateShip p : made) {
+                String name = p.profile.crew().captain() + " on " + BuiltInRegistries.ENTITY_TYPE.getKey(p.ship.getType());
+                int want = 1 + p.profile.crew().deckhands() + p.profile.crew().gunners(), aboard = p.ship.getPassengers().size();
+                log("{}: {} of {} aboard, guns {}, cargo {}", name, aboard, want, ShipBridge.getCannons(p.ship).size(), ((ContainerShip) p.ship).getItemStacks().stream().filter(s -> !s.isEmpty()).count());
+                helper.assertTrue(ShipBridge.isHelmsman(p.ship, p.captain()), name + " has no helmsman");
+                helper.assertTrue(aboard >= Math.min(want, 4), name + ": only " + aboard + " aboard");
+                p.vanish();
+            }
+            int left = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(sea.x - 400, 0, sea.z - 400, sea.x + 400, 200, sea.z + 400)).size();
+            helper.assertTrue(left == 0, "vanished ships dropped " + left + " items");
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    private static void sails(GameTestHelper helper, int slot, String crew, String type, int limit) {
+        Sea sea = new Sea(helper, slot, 256);
+        // 가는 길을 막는 긴 섬과, 막다른 만
+        sea.island(-120, -10, 60, 6);
+        sea.island(44, -70, 60, -10);
+        PirateShip pirates = sea.pirates(crew, type, 0, -110, 0);
+        Vec3 goal = sea.at(-20, 110);
+        Helm helm = new Helm(sea.level, pirates.ship);
+        // 배가 하려는 일은 끄고 키만 시험한다
+        Fleet.of(sea.level).ships().remove(pirates);
+        int[] time = {0};
+        helper.onEachTick(() -> {
+            if (time[0] < 0) return;
+            time[0]++;
+            helm.sail(goal, null, 4, List.of());
+            Ship ship = pirates.ship;
+            if (time[0] % 200 == 0) log("{} t={} at {} {} yaw {} speed {} sail {} damage {}", type, time[0], (int) ship.getX() - sea.x, (int) ship.getZ() - sea.z, (int) ship.getYRot(), ship.getSpeed(), ShipBridge.getSailState(ship), ship.getDamage());
+            if (ship.position().distanceToSqr(goal) < 15 * 15) {
+                log("{} arrived after {} ticks, damage {}", type, time[0], ship.getDamage());
+                helper.assertTrue(ship.getDamage() < 1, "ran aground: " + ship.getDamage());
+                time[0] = -1;
+                sea.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 3000)
+    public static void cogRoundsIsland(GameTestHelper helper) {
+        sails(helper, 1, "drifters", "smallships:cog", 3000);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 4000)
+    public static void galleonRoundsIsland(GameTestHelper helper) {
+        sails(helper, 2, "storm_chasers", "smallships:galleon", 4000);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 6000)
+    public static void lineShipRoundsIsland(GameTestHelper helper) {
+        sails(helper, 3, "old_admiral", "shipwright:ship_of_the_line", 6000);
+    }
+
+    /** 움직이는 배를 쫓아가 옆을 대고 맞힌다. 블록은 부서지지 않는다. */
+    private static void fights(GameTestHelper helper, int slot, String crew, String type, int turn) {
+        Sea sea = new Sea(helper, slot, 320);
+        Ship prey = sea.ship("smallships:cog", 0, 0, 0);
+        sea.sailor(prey);
+        PirateShip pirates = sea.pirates(crew, type, 90, -60, 90);
+        pirates.hunt(prey);
+        int[] t = {0, 0, 0};
+        float[] nearest = {1000};
+        helper.onEachTick(() -> {
+            if (t[0] < 0) return;
+            t[0]++;
+            sea.heal();
+            // 큰 원을 그리며 달아난다
+            Sea.drive(prey, 3, false, t[0] % turn < turn / 6);
+            nearest[0] = Math.min(nearest[0], prey.distanceTo(pirates.ship));
+            t[1] = Math.max(t[1], sea.level.getEntitiesOfClass(AbstractCannonBall.class, pirates.ship.getBoundingBox().inflate(60)).size());
+            if (t[0] % 200 == 0) log("{} t={} {} far {} prey damage {} own damage {} speed {} balls {}", type, t[0], pirates.mood(), (int) prey.distanceTo(pirates.ship), prey.getDamage(), pirates.ship.getDamage(), pirates.ship.getSpeed(), t[1]);
+            if (prey.getDamage() > 90) {
+                log("{} landed {} damage in {} ticks, nearest {}", type, prey.getDamage(), t[0], nearest[0]);
+                helper.assertTrue(pirates.ship.getDamage() < 30, "pirates broke their own ship: " + pirates.ship.getDamage());
+                t[0] = -1;
+                sea.close();
+                helper.succeed();
+            }
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 4400)
+    public static void caravelHunts(GameTestHelper helper) {
+        fights(helper, 4, "toll_takers", "smallships:caravel", 360);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 4400)
+    public static void galleonHunts(GameTestHelper helper) {
+        fights(helper, 5, "lanternless", "smallships:galleon", 360);
+    }
+
+    /** 돛을 내리면 짐 일부만 받고 떠난다 */
+    @GameTest(template = "empty", timeoutTicks = 3600)
+    public static void yieldingEndsIt(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 6, 256);
+        ContainerShip prey = (ContainerShip) sea.ship("smallships:cog", 0, 0, 0);
+        for (int i = 0; i < 12; i++) prey.setItem(i, new ItemStack(Items.EMERALD, 10));
+        sea.sailor(prey);
+        PirateShip pirates = sea.pirates("toll_takers", "smallships:caravel", 70, 20, 90);
+        pirates.hunt(prey);
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            if (t[0] < 0) return;
+            t[0]++;
+            sea.heal();
+            Sea.drive(prey, 0, false, false);
+            if (t[0] % 200 == 0) log("yield t={} {} far {}", t[0], pirates.mood(), (int) prey.distanceTo(pirates.ship));
+            if (pirates.mood() != Mood.LEAVE) return;
+            long left = prey.getItemStacks().stream().filter(s -> s.is(Items.EMERALD)).count();
+            log("toll taken after {} ticks, {} of 12 stacks left, damage {}", t[0], left, prey.getDamage());
+            helper.assertTrue(left == 9, "left " + left);
+            helper.assertTrue(((ContainerShip) pirates.ship).getItemStacks().stream().filter(s -> s.is(Items.EMERALD) && s.getCount() == 10).count() >= 3, "toll is not in their hold");
+            t[0] = -1;
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    /** 자비 없는 무리는 멈춘 배에 뛰어들고, 갑판에서 사람을 때린다 */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void boardersLandOnDeck(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 7, 256);
+        Ship prey = sea.ship("smallships:brigg", 0, 0, 0);
+        ServerPlayer sailor = sea.sailor(prey);
+        PirateShip pirates = sea.pirates("reavers", "smallships:brigg", 60, 0, 90);
+        pirates.hunt(prey);
+        int[] t = {0, 0};
+        helper.onEachTick(() -> {
+            if (t[0] < 0) return;
+            t[0]++;
+            prey.setDamage(0);
+            Sea.drive(prey, 0, false, false);
+            long aboard = sea.level.getEntitiesOfClass(Deckhand.class, prey.getBoundingBox().inflate(8, 5, 8)).stream().filter(mob -> mob.post().loose && mob.onGround() && mob.getY() > Sea.WATER + 1).count();
+            t[1] = (int) Math.max(t[1], aboard);
+            if (t[0] % 200 == 0) log("board t={} {} far {} aboard {} health {}", t[0], pirates.mood(), (int) prey.distanceTo(pirates.ship), aboard, sailor.getHealth());
+            if (t[0] % 200 == 0) for (Mob mob : pirates.crew()) if (mob instanceof Deckhand d) log("  {} loose {} "+d.goalSelector.getAvailableGoals().stream().filter(g->g.isRunning()).map(g->g.getGoal().getClass().getSimpleName()).toList()+" sailor "+sailor.position().subtract(prey.position())+" at {} {} {} ground {} water {} target {} in {}", mob.getId(), d.post().loose, mob.getX() - prey.getX(), mob.getY() - prey.getY(), mob.getZ() - prey.getZ(), mob.onGround(), mob.isInWater(), mob.getTarget() == sailor, mob.getVehicle() == prey ? "prey" : mob.getVehicle() == pirates.ship ? "own" : "none");
+            boolean struck = sailor.getLastHurtByMob() instanceof Deckhand && sailor.getLastDamageSource() != null && sailor.getLastDamageSource().getDirectEntity() instanceof Deckhand;
+            if (t[1] < 2 || !struck) {
+                sea.heal();
+                return;
+            }
+            log("{} boarders fought on deck after {} ticks", t[1], t[0]);
+            t[0] = -1;
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    /** 바다에 던진 짐을 주우러 간다 */
+    @GameTest(template = "empty", timeoutTicks = 2000)
+    public static void flotsamDrawsThemOff(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 8, 256);
+        Ship prey = sea.ship("smallships:cog", 0, 0, 0);
+        ServerPlayer sailor = sea.sailor(prey);
+        PirateShip pirates = sea.pirates("riggers", "smallships:caravel", 60, 0, 90);
+        pirates.hunt(prey);
+        int[] t = {0, 0};
+        helper.onEachTick(() -> {
+            if (t[0] < 0) return;
+            t[0]++;
+            sea.heal();
+            if (t[0] == 200) {
+                ItemEntity item = new ItemEntity(sea.level, sea.x + 30, Sea.WATER + 0.5, sea.z - 30, new ItemStack(Items.GOLD_INGOT, 16), 0, 0, 0);
+                item.setThrower(sailor);
+                sea.level.addFreshEntity(item);
+            }
+            Sea.drive(prey, 2, false, t[0] % 300 < 60);
+            if (pirates.mood() == Mood.SALVAGE) t[1] = 1;
+            if (t[0] % 200 == 0) log("flotsam t={} {} at {} {}", t[0], pirates.mood(), pirates.ship.getX() - sea.x - 30, pirates.ship.getZ() - sea.z + 30);
+            if (t[1] == 0 || pirates.mood() != Mood.LEAVE) return;
+            helper.assertTrue(((ContainerShip) pirates.ship).getItemStacks().stream().anyMatch(s -> s.is(Items.GOLD_INGOT) && s.getCount() == 16), "gold is not aboard");
+            log("flotsam picked up after {} ticks", t[0]);
+            t[0] = -1;
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    /** 선원을 모두 잃은 배는 짐칸이 열리고, 몰 수는 없고, 오래 두면 가라앉는다 */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void beatenShipIsAPrize(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 9, 128);
+        Ship prey = sea.ship("smallships:cog", 0, 0, 0);
+        ServerPlayer sailor = sea.sailor(prey);
+        PirateShip pirates = sea.pirates("drifters", "smallships:cog", 24, 0, 0);
+        ContainerShip prize = (ContainerShip) pirates.ship;
+        helper.runAfterDelay(20, () -> {
+            helper.assertFalse(prize.canDrive(sailor), "player may steer a guarded ship");
+            sailor.stopRiding();
+            sailor.startRiding(prize, true);
+            helper.assertFalse(sailor.getVehicle() == prize, "player sat down on a guarded ship");
+            prize.openCustomInventoryScreen(sailor);
+            helper.assertTrue(sailor.containerMenu == sailor.inventoryMenu, "guarded hold opened");
+            for (Mob mob : List.copyOf(pirates.crew())) mob.kill();
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(PirateMark.of(prize) == PirateMark.BEATEN && pirates.isOver(), "not beaten");
+            helper.assertFalse(prize.canDrive(sailor), "prize can be steered");
+            prize.openCustomInventoryScreen(sailor);
+            helper.assertTrue(sailor.containerMenu != sailor.inventoryMenu, "hold stays shut");
+            sailor.closeContainer();
+            prize.getPersistentData().putLong(Fleet.BEATEN_AT, sea.level.getGameTime() - Config.WRECK_MINUTES.get() * 1200L);
+        });
+        helper.runAfterDelay(260, () -> {
+            helper.assertTrue(prize.isSinking() || prize.isSunken(), "abandoned ship stays afloat");
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    /** 해적 바다는 시드에서 정해지고, 시작점 둘레에는 없다 */
+    @GameTest(template = "empty")
+    public static void watersAreFixed(GameTestHelper helper) {
+        AtomicInteger in = new AtomicInteger();
+        var level = helper.getLevel();
+        var spawn = level.getSharedSpawnPos();
+        int all = 0;
+        for (int x = -20000; x <= 20000; x += 400) for (int z = -20000; z <= 20000; z += 400) {
+            boolean here = PirateWaters.contains(level, x, z);
+            helper.assertTrue(here == PirateWaters.contains(level, x, z), "changes");
+            if (Math.hypot(x - spawn.getX(), z - spawn.getZ()) < Config.SAFE_RADIUS.get()) helper.assertFalse(here, "pirates at the spawn");
+            all++;
+            if (here) in.incrementAndGet();
+        }
+        log("pirate waters cover {}%", in.get() * 100 / all);
+        helper.assertTrue(in.get() * 100 / all > 5 && in.get() * 100 / all < 40, "share " + in.get() * 100 / all);
+        helper.succeed();
+    }
+}

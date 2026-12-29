@@ -1,0 +1,34 @@
+{
+  "weight": 16,
+  "ships": [
+    "smallships:dhow",
+    "smallships:galley"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.sun_bleached",
+    "weapon": "minecraft:golden_sword",
+    "deckhands": 4,
+    "gunners": 2
+  },
+  "guns": {
+    "per_side": 2,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 36,
+    "error": 2.5
+  },
+  "cargo": "notsofriendlyships:cargo/warm",
+  "when": {
+    "climates": [
+      "warm"
+    ]
+  },
+  "look": {
+    "sails": "yellow",
+    "wood": "acacia",
+    "flag": "black",
+    "mark": "yellow"
+  },
+  "manner": {
+    "boards": 3
+  }
+}

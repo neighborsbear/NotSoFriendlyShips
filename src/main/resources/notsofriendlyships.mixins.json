@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.neighborsbear.notsofriendlyships.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ContainerUtilityMixin", "ShipMixin"],
+  "injectors": {"defaultRequire": 1}
+}

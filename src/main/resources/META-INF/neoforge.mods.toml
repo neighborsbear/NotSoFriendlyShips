@@ -1,0 +1,44 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "notsofriendlyships"
+version = "${mod_version}"
+displayName = "Not So Friendly Ships"
+authors = "neighborsbear"
+description = '''
+Undead pirates sail the same ships, under the same wind and with the same guns as you do.
+Unofficial addon for Small Ships and Not So Small Ships.
+'''
+
+[[mixins]]
+config = "notsofriendlyships.mixins.json"
+
+[[dependencies.notsofriendlyships]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.notsofriendlyships]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.notsofriendlyships]]
+modId = "smallships"
+type = "required"
+versionRange = "[2.0.2,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.notsofriendlyships]]
+modId = "shipwright"
+type = "required"
+versionRange = "[1.0.0,)"
+ordering = "AFTER"
+side = "BOTH"

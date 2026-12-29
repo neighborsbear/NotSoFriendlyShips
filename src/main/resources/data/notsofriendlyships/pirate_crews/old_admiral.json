@@ -1,0 +1,28 @@
+{
+  "weight": 4,
+  "ships": [
+    "shipwright:ship_of_the_line"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.old_admiral",
+    "weapon": "minecraft:diamond_sword",
+    "deckhands": 8,
+    "gunners": 8
+  },
+  "guns": {
+    "per_side": 6,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 160,
+    "error": 2.2
+  },
+  "cargo": "notsofriendlyships:cargo/huge",
+  "look": {
+    "paint": "black",
+    "sails": "white"
+  },
+  "manner": {
+    "range": 34,
+    "boards": 6,
+    "courage": 1.0
+  }
+}

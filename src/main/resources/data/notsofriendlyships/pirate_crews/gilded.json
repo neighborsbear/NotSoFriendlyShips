@@ -1,0 +1,30 @@
+{
+  "weight": 2,
+  "ships": [
+    "shipwright:treasure_ship"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.gilded",
+    "weapon": "minecraft:golden_axe",
+    "deckhands": 12,
+    "gunners": 8
+  },
+  "guns": {
+    "per_side": 5,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 128,
+    "error": 3.0
+  },
+  "cargo": "notsofriendlyships:cargo/gilded",
+  "look": {
+    "paint": "yellow",
+    "sails": "purple",
+    "flag": "purple",
+    "mark": "yellow"
+  },
+  "manner": {
+    "range": 36,
+    "boards": 8,
+    "courage": 0.8
+  }
+}

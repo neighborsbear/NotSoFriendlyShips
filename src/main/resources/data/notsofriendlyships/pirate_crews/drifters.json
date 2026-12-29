@@ -1,0 +1,28 @@
+{
+  "weight": 30,
+  "ships": [
+    "smallships:cog",
+    "smallships:dhow"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.drifters",
+    "weapon": "minecraft:stone_sword",
+    "deckhands": 2,
+    "gunners": 1
+  },
+  "guns": {
+    "per_side": 1,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 24,
+    "error": 4.0
+  },
+  "cargo": "notsofriendlyships:cargo/small",
+  "look": {
+    "wood": "spruce",
+    "sails": "gray"
+  },
+  "manner": {
+    "courage": 0.45,
+    "boards": 1
+  }
+}

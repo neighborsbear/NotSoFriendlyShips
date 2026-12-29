@@ -1,0 +1,34 @@
+{
+  "weight": 16,
+  "ships": [
+    "smallships:brigg",
+    "smallships:drakkar"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.frost_wake",
+    "weapon": "minecraft:iron_axe",
+    "deckhands": 4,
+    "gunners": 3
+  },
+  "guns": {
+    "per_side": 3,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 40,
+    "error": 2.5
+  },
+  "cargo": "notsofriendlyships:cargo/cold",
+  "when": {
+    "climates": [
+      "cold"
+    ]
+  },
+  "look": {
+    "sails": "light_blue",
+    "flag": "light_blue",
+    "wood": "spruce",
+    "mark": "white"
+  },
+  "manner": {
+    "boards": 4
+  }
+}

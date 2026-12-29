@@ -1,0 +1,10 @@
+/build/
+.gradle/
+run/
+runs/
+.idea/
+*.iml
+/out/
+/bin/
+run-gametest/
+run-photos/

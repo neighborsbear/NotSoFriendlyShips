@@ -1,0 +1,28 @@
+{
+  "weight": 14,
+  "ships": [
+    "smallships:caravel",
+    "smallships:dhow"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.riggers",
+    "weapon": "minecraft:iron_axe",
+    "deckhands": 3,
+    "gunners": 2
+  },
+  "guns": {
+    "per_side": 2,
+    "ammo": "smallships:chained_shot",
+    "rounds": 32,
+    "error": 2.5
+  },
+  "cargo": "notsofriendlyships:cargo/medium",
+  "look": {
+    "sails": "brown",
+    "mark": "light_gray"
+  },
+  "manner": {
+    "range": 20,
+    "boards": 3
+  }
+}

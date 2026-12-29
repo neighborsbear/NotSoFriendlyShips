@@ -1,0 +1,33 @@
+{
+  "weight": 8,
+  "ships": [
+    "smallships:galleon",
+    "smallships:brigg"
+  ],
+  "crew": {
+    "captain": "notsofriendlyships.captain.lanternless",
+    "weapon": "minecraft:diamond_sword",
+    "deckhands": 6,
+    "gunners": 4
+  },
+  "guns": {
+    "per_side": 4,
+    "ammo": "smallships:cannon_ball",
+    "rounds": 64,
+    "error": 2.0
+  },
+  "cargo": "notsofriendlyships:cargo/large",
+  "when": {
+    "night": true
+  },
+  "look": {
+    "paint": "black",
+    "sails": "black"
+  },
+  "manner": {
+    "range": 26,
+    "boards": 4,
+    "courage": 0.9,
+    "mercy": false
+  }
+}

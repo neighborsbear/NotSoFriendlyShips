@@ -1,0 +1,13 @@
+{
+  "values": [
+    "#c:ingots/gold",
+    "#c:gems",
+    "#c:storage_blocks/gold",
+    "#c:ingots/iron",
+    "#c:ingots/netherite",
+    {
+      "id": "#c:music_discs",
+      "required": false
+    }
+  ]
+}
