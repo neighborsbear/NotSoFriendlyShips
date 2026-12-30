@@ -61,6 +61,7 @@ killed = [{'condition': 'minecraft:killed_by_player'}]
 chance = lambda c: {'condition': 'minecraft:random_chance', 'chance': c}
 table('entities/pirate_deckhand', 'entity', pool(1, item('rotten_flesh', 1, 0, 2)), {**pool(1, item('gold_nugget', 3, 1, 4), item('emerald', 1), item('dried_kelp', 2, 1, 3)), 'conditions': killed + [chance(0.35)]})
 table('entities/pirate_gunner', 'entity', pool(1, item('bone', 1, 0, 2)), pool(1, item('arrow', 1, 0, 2)), {**pool(1, item('gunpowder', 3, 1, 3), item('smallships:cannon_ball', 1, 1, 2)), 'conditions': killed + [chance(0.4)]})
+table('entities/foundered', 'entity', pool(1, item('bone', 1, 0, 2)), pool(1, item('arrow', 1, 0, 2)), {**pool(1, item('nautilus_shell', 1)), 'conditions': killed + [chance(0.03)]})
 chart = lambda dest, icon, name: item('map', 1, extra=[{'function': 'minecraft:exploration_map', 'destination': dest, 'decoration': icon, 'zoom': 2, 'search_radius': 40, 'skip_existing_chunks': False}, {'function': 'minecraft:set_name', 'target': 'item_name', 'name': {'translate': name}}])
 table('entities/pirate_captain', 'entity', pool((1, 3), item('gold_ingot', 3, 1, 4), item('emerald', 3, 1, 5), item('spyglass', 1)),
       {**pool(1, chart('minecraft:on_treasure_maps', 'minecraft:red_x', f'item.{M}.captains_chart'), chart('minecraft:shipwreck', 'minecraft:target_x', f'item.{M}.captains_chart')), 'conditions': killed + [chance(0.6)]})
@@ -68,8 +69,11 @@ table('entities/pirate_captain', 'entity', pool((1, 3), item('gold_ingot', 3, 1,
 put(f'data/{M}/tags/entity_type/left_alone.json', {'values': ['shipwright:rowboat']})
 put(f'data/{M}/tags/item/tempting.json', {'values': ['#c:ingots/gold', '#c:gems', '#c:storage_blocks/gold', '#c:ingots/iron', '#c:ingots/netherite', {'id': '#c:music_discs', 'required': False}]})
 mobs = [f'{M}:pirate_{n}' for n in ('deckhand', 'gunner', 'captain')]
-for t in ('undead', 'can_breathe_under_water'): put(f'data/minecraft/tags/entity_type/{t}.json', {'values': mobs})
+foundered = f'{M}:foundered'
+for t in ('undead', 'can_breathe_under_water'): put(f'data/minecraft/tags/entity_type/{t}.json', {'values': mobs + [foundered]})
 put('data/minecraft/tags/entity_type/arrows.json', {'values': [f'{M}:bone_dart']})
 put('data/minecraft/tags/entity_type/zombies.json', {'values': mobs[:1]})
-put('data/minecraft/tags/entity_type/skeletons.json', {'values': mobs[1:]})
-for n in ('deckhand', 'gunner', 'captain'): put(f'assets/{M}/models/item/pirate_{n}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
+put('data/minecraft/tags/entity_type/skeletons.json', {'values': mobs[1:] + [foundered]})
+put('data/minecraft/tags/entity_type/axolotl_always_hostiles.json', {'values': [foundered]})
+for n in ('pirate_deckhand', 'pirate_gunner', 'pirate_captain', 'foundered'): put(f'assets/{M}/models/item/{n}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
+put(f'data/{M}/neoforge/biome_modifier/foundered.json', {'type': 'neoforge:add_spawns', 'biomes': '#minecraft:is_ocean', 'spawners': {'type': foundered, 'weight': 3, 'minCount': 1, 'maxCount': 2}})

@@ -15,12 +15,12 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-/** 물에 잠긴 해적이 물속에서 움직이고 싸우는 법. 물 밖에서는 다른 해적과 같다. */
+/** 물에 잠긴 해적과 가라앉은 스켈레톤이 물속에서 움직이고 싸우는 법. 물 밖에서는 다른 해적과 같다. */
 final class Deep {
     private static final double PACE = 0.15;
 
     static boolean swims(PathfinderMob mob) {
-        return mob instanceof Pirate pirate && pirate.climate() == Pirate.DROWNED && mob.isInWater() && !mob.isPassenger();
+        return (mob instanceof Foundered || mob instanceof Pirate pirate && pirate.climate() == Pirate.DROWNED) && mob.isInWater() && !mob.isPassenger();
     }
 
     /** 가라앉지 않고 가려던 쪽으로 미끄러진다 */

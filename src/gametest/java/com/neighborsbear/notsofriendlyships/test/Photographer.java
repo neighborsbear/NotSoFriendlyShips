@@ -446,10 +446,13 @@ public final class Photographer {
         add(20, () -> server(level -> {
             level.setDayTime(5000);
             for (int i = -8; i <= 8; i++) for (int j = -8; j <= 3; j++) level.setBlock(net.minecraft.core.BlockPos.containing(x + i, SEA, j), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
+            // 드라운드가 햇볕에 타지 않게 위에 지붕을 씌운다
+            for (int i = -5; i <= 5; i++) for (int j = -3; j <= 3; j++) level.setBlock(net.minecraft.core.BlockPos.containing(x + i, SEA + 6, j), Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
             for (int i = 0; i < 4; i++) {
-                Mob mob = (i % 2 == 0 ? com.neighborsbear.notsofriendlyships.Content.DECKHAND.get() : com.neighborsbear.notsofriendlyships.Content.GUNNER.get()).create(level);
+                // 네 번째 자리는 파운더드이다
+                Mob mob = i == 3 ? com.neighborsbear.notsofriendlyships.Content.FOUNDERED.get().create(level) : (i % 2 == 0 ? com.neighborsbear.notsofriendlyships.Content.DECKHAND.get() : com.neighborsbear.notsofriendlyships.Content.GUNNER.get()).create(level);
                 mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), net.minecraft.world.entity.MobSpawnType.COMMAND, null);
-                ((com.neighborsbear.notsofriendlyships.crew.Pirate) mob).setClimate(com.neighborsbear.notsofriendlyships.crew.Pirate.DROWNED);
+                if (mob instanceof com.neighborsbear.notsofriendlyships.crew.Pirate pirate) pirate.setClimate(com.neighborsbear.notsofriendlyships.crew.Pirate.DROWNED);
                 mob.setNoAi(true);
                 mob.moveTo(x - 1.8 + i * 1.2, SEA + 1, 0, 0, 0);
                 mob.setYBodyRot(0);
@@ -458,7 +461,34 @@ public final class Photographer {
             }
         }));
         add(60, () -> {});
+        // 지붕 그림자가 지기 전에 붙은 불을 끈다
+        add(20, () -> server(level -> level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(x - 5, SEA, -3, x + 5, SEA + 5, 3)).forEach(net.minecraft.world.entity.Entity::clearFire)));
         add(4, () -> shoot("d_crew"));
+        // 뒤로 돌아선 모습
+        add(4, () -> server(level -> {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(x - 5, SEA, -3, x + 5, SEA + 5, 3))) {
+                mob.setYBodyRot(145);
+                mob.setYHeadRot(145);
+                mob.setYRot(145);
+            }
+        }));
+        add(20, () -> {});
+        add(4, () -> shoot("d_side"));
+        // 포수 자리에 바닐라 드라운드를 세워 견준다
+        add(20, () -> server(level -> {
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(x - 5, SEA, -3, x + 5, SEA + 5, 3))) {
+                if (!(mob instanceof com.neighborsbear.notsofriendlyships.crew.Gunner)) continue;
+                Mob plain = net.minecraft.world.entity.EntityType.DROWNED.create(level);
+                plain.setNoAi(true);
+                plain.moveTo(mob.getX(), mob.getY(), mob.getZ(), 0, 0);
+                plain.setYBodyRot(0);
+                plain.setYHeadRot(0);
+                mob.discard();
+                level.addFreshEntity(plain);
+            }
+        }));
+        add(20, () -> {});
+        add(4, () -> shoot("d_compare"));
         double z = 400;
         add(60, () -> look(x + 11, SEA - 5, z - 11, x, SEA - 9, z));
         add(60, () -> server(level -> {

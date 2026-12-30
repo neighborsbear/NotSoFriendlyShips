@@ -1,9 +1,12 @@
 package com.neighborsbear.notsofriendlyships.test;
 
 import com.neighborsbear.notsofriendlyships.Config;
+import com.neighborsbear.notsofriendlyships.Content;
 import com.neighborsbear.notsofriendlyships.NotSoFriendlyShips;
+import com.neighborsbear.notsofriendlyships.crew.BoneDart;
 import com.neighborsbear.notsofriendlyships.crew.Deckhand;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
+import com.neighborsbear.notsofriendlyships.crew.Foundered;
 import com.neighborsbear.notsofriendlyships.sail.Helm;
 import com.neighborsbear.notsofriendlyships.sea.Logbook;
 import com.neighborsbear.notsofriendlyships.sea.PirateWaters;
@@ -18,13 +21,19 @@ import com.talhanation.smallships.world.entity.projectile.AbstractCannonBall;
 import com.talhanation.smallships.world.entity.ship.ContainerShip;
 import com.talhanation.smallships.world.entity.ship.Ship;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -478,6 +487,40 @@ public class PirateTests {
                 sea.close();
                 helper.succeed();
             }
+        });
+    }
+
+    /** 파운더드는 물에서 나오고 해적이 아니다. 물에 든 사람을 활로 쏘거나 물어뜯는다. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void founderedOfTheSea(GameTestHelper helper) {
+        helper.assertTrue(SpawnPlacements.getPlacementType(Content.FOUNDERED.get()) == SpawnPlacementTypes.IN_WATER, "not a water spawn");
+        helper.assertTrue(helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getOrThrow(Biomes.OCEAN).getMobSettings().getMobs(MobCategory.MONSTER).unwrap().stream()
+                .anyMatch(spawn -> spawn.type == Content.FOUNDERED.get()), "not spawned in the ocean");
+        Sea sea = new Sea(helper, 17, 96);
+        Foundered mob = Content.FOUNDERED.get().create(sea.level);
+        mob.moveTo(sea.x, Sea.WATER - 3, sea.z, 0, 0);
+        mob.finalizeSpawn(sea.level, sea.level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.COMMAND, null);
+        sea.level.addFreshEntity(mob);
+        helper.assertTrue(mob.getMainHandItem().is(Items.BOW) && !(mob instanceof Pirate), "not a bow-holding foundered");
+        Ship raft = sea.ship("smallships:cog", 60, 60, 0);
+        ServerPlayer diver = sea.sailor(raft);
+        diver.stopRiding();
+        diver.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 99999));
+        int[] t = {0};
+        helper.onEachTick(() -> {
+            t[0]++;
+            diver.teleportTo(sea.x, Sea.WATER - 3, sea.z + 8);
+            diver.baseTick();
+            diver.setDeltaMovement(Vec3.ZERO);
+            boolean bitten = diver.getHealth() < 20;
+            boolean shot = !sea.level.getEntitiesOfClass(BoneDart.class, mob.getBoundingBox().inflate(40)).isEmpty();
+            if (bitten || shot) {
+                log("foundered {} after {} ticks", bitten ? "bit" : "shot", t[0]);
+                sea.close();
+                helper.succeed();
+                return;
+            }
+            helper.assertTrue(t[0] < 300, "no shot: target " + mob.getTarget() + " in water " + mob.isInWater() + "/" + diver.isInWater() + " at " + mob.distanceTo(diver));
         });
     }
 }

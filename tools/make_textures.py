@@ -59,25 +59,53 @@ def worn(s, n):
         else:
             for j in range(y, min(32, y + s.r.randint(1, 3))):
                 if px[x, j][3]: px[x, j] = shade((58, 104, 62), s.r, 14)
-s = Sheet(80); s.bandana((44, 96, 92), (28, 66, 66)); s.stripes((158, 172, 152), (46, 88, 92)); s.belt((48, 44, 36), (96, 150, 124)); s.trousers((62, 72, 60)); worn(s, 240); s.save('deckhand_3')
+# 갑판원은 바닐라 드라운드의 얼굴과 겉살이 보이도록 바랜 두건과 허리띠, 어깨띠만 걸친다
+s = Sheet(80); s.bandana((142, 58, 52), (96, 38, 38)); s.belt((58, 44, 34), (176, 158, 92))
+for i in range(8): s.box(20 + i, 20 + i * 3 // 4, 1, 2, (196, 186, 158)); s.box(39 - i, 20 + i * 3 // 4, 1, 2, (196, 186, 158))
+worn(s, 110); s.save('deckhand_3')
 s = Sheet(81); s.bandana((36, 74, 70), (22, 48, 50)); s.box(16, 20, 24, 8, (70, 70, 52)); s.box(20, 16, 16, 4, (70, 70, 52)); s.clear(22, 20, 4, 8); s.belt((40, 40, 34), (110, 140, 130)); s.trousers((52, 62, 56), 5); worn(s, 240); s.save('gunner_3')
 s = Sheet(82); s.coat((30, 72, 74), (142, 160, 88), (150, 164, 146)); s.belt((30, 34, 32), (142, 160, 88)); s.patch(); worn(s, 200); s.save('captain_3')
-s = Sheet(83); px = s.im.load()
+# 물에 잠긴 뼈의 옅은 물빛. 얼굴은 눈과 입이 보이게 둔다
+s = Sheet(83)
 for x in range(64):
-    for y in range(32):
-        r = s.r.random()
-        if r < 0.1: c = shade((70, 118, 66), s.r, 14)
-        elif r < 0.125: c = shade((214, 206, 180), s.r, 10)
-        elif r < 0.14: c = shade((206, 112, 120), s.r, 10)
-        else: c = shade((38, 128, 128), s.r, 8)[:3] + (92,)
-        px[x, y] = c
-# 모자 겹은 비우고, 얼굴은 눈과 입이 보이게 옅은 물빛만 남긴다
+    for y in range(32): s.im.putpixel((x, y), shade((38, 128, 128), s.r, 8)[:3] + (92,))
 s.clear(32, 0, 32, 16)
-for x in range(8, 16):
-    for y in range(10, 16): px[x, y] = shade((38, 128, 128), s.r, 8)[:3] + (92,)
 s.save('drowned_bones')
-for name, rows in (('drowned_eyes', (12,)), ('drowned_skull_eyes', (12,))):
-    s = Sheet(84)
-    for y in rows:
-        for x in (9, 10, 13, 14): s.im.putpixel((x, y), (90, 235, 220, 255) if x in (10, 13) else (40, 170, 170, 255))
-    s.save(name)
+# 뼈 위로 부풀어 오른 겉살: 이끼, 산호, 앵무조개 줄무늬 껍데기. 나머지는 비워 뼈가 보인다
+MOSS, WEED, CORAL, PALE = (74, 122, 58), (46, 92, 62), (206, 92, 112), (226, 178, 170)
+s = Sheet(85)
+def clump(x, y, w, h, drip):
+    """위는 빽빽하고 아래로 갈수록 갈래갈래 늘어지는 이끼"""
+    for i in range(x, x + w):
+        for j in range(y, min(y + h + s.r.randint(-1, drip), 32)): s.im.putpixel((i, j), shade(MOSS if s.r.random() < 0.65 else WEED, s.r, 14))
+def coral(x, y):
+    for i, j, c in ((1, 0, PALE), (0, 1, CORAL), (1, 1, CORAL), (2, 0, CORAL), (1, 2, CORAL)): s.im.putpixel((x + i, y + j), shade(c, s.r, 8))
+def shell(x, y, w, h):
+    """크림색 바탕에 붉은 갈색 물결 줄"""
+    for i in range(w):
+        for j in range(h): s.im.putpixel((x + i, y + j), shade((172, 84, 48) if (i + j // 2) % 3 == 0 else (236, 222, 194), s.r, 6))
+clump(8, 0, 8, 8, 0)                                # 정수리
+clump(0, 8, 8, 3, 3); clump(16, 8, 8, 3, 3); clump(24, 8, 8, 4, 3)
+clump(8, 8, 3, 1, 1); clump(11, 8, 5, 1, 0)         # 이마는 눈 위까지만
+coral(2, 9); coral(26, 10); coral(18, 12)
+clump(20, 16, 8, 4, 0); clump(16, 20, 4, 3, 3); clump(20, 20, 4, 2, 3); clump(28, 20, 4, 4, 3); clump(32, 20, 8, 3, 4)
+shell(25, 21, 3, 4); shell(35, 24, 4, 4); coral(21, 26); coral(33, 28)
+clump(42, 16, 2, 2, 0); clump(40, 18, 8, 3, 3); s.box(41, 24, 1, 2, CORAL, 8); s.box(42, 25, 1, 1, PALE, 8); shell(44, 26, 2, 2)      # 팔 (2x12x2)
+clump(0, 18, 8, 1, 2); clump(0, 27, 8, 2, 2); s.box(2, 22, 1, 2, CORAL, 8); s.box(3, 23, 1, 1, PALE, 8)                               # 다리
+s.save('foundered_growth')
+# 앵무조개 껍데기. 6x4와 4x6 상자를 겹쳐 둥글게 보이게 하므로, 겹치는 곳은 같은 그림을 쓴다
+s = Sheet(86); CREAM, RUST, DARK = (238, 226, 200), (178, 86, 46), (112, 52, 34)
+SPIRAL = (".RCRC.", "RCRCCR", "CRCCCC", "RCCDCC", "CCCDDK", ".CCCK.")
+face = [[shade({'R': RUST, 'C': CREAM, 'D': DARK, 'K': (70, 44, 40)}.get(c, CREAM), s.r, 6) for c in row] for row in SPIRAL]
+s.box(0, 0, 16, 6, CREAM, 6); s.box(0, 8, 12, 8, CREAM, 6)
+for y in (2, 4): s.box(0, y, 2, 1, RUST, 8); s.box(8, y, 2, 1, RUST, 8)          # 옆 테두리
+for x in (2, 7): s.box(x, 0, 1, 2, RUST, 8)
+for x in (2, 4): s.box(x, 8, 1, 2, RUST, 8)                                       # 윗 테두리
+for y in range(6):
+    for x in range(6):
+        if 0 < y < 5: s.im.putpixel((2 + x, 1 + y), face[y][x]); s.im.putpixel((15 - x, 1 + y), face[y][x])
+        if 0 < x < 5: s.im.putpixel((1 + x, 10 + y), face[y][x]); s.im.putpixel((12 - x, 10 + y), face[y][x])
+s.save('nautilus_growth')
+s = Sheet(84)
+for x in (9, 10, 13, 14): s.im.putpixel((x, 12), (90, 235, 220, 255) if x in (10, 13) else (40, 170, 170, 255))
+s.save('drowned_skull_eyes')
