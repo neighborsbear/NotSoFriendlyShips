@@ -6,7 +6,13 @@ import com.neighborsbear.notsofriendlyships.crew.Deckhand;
 import com.neighborsbear.notsofriendlyships.crew.FathomBow;
 import com.neighborsbear.notsofriendlyships.crew.Gunner;
 import com.neighborsbear.notsofriendlyships.crew.Foundered;
+import com.neighborsbear.notsofriendlyships.world.CoinPile;
+import com.neighborsbear.notsofriendlyships.world.WeatheredChart;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -27,12 +33,14 @@ import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class Content {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, NotSoFriendlyShips.ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(NotSoFriendlyShips.ID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(NotSoFriendlyShips.ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Deckhand>> DECKHAND = mob("pirate_deckhand", Deckhand::new, 1.95F);
@@ -47,6 +55,14 @@ public final class Content {
 
     /** 바다 밑의 활. 화살이 곧게 나가고 물속에서도 느려지지 않는다. */
     public static final DeferredItem<FathomBow> FATHOM_BOW = ITEMS.register("fathom_bow", () -> new FathomBow(new Item.Properties().durability(384).rarity(Rarity.UNCOMMON)));
+
+    /** 바닥에 쌓이는 금화 더미. 층마다 높이가 2 픽셀씩 늘어난다. */
+    public static final DeferredBlock<CoinPile> COIN_PILE = BLOCKS.register("coin_pile", () -> new CoinPile(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD)
+            .strength(0.4F).sound(SoundType.CHAIN).noOcclusion()));
+    public static final DeferredItem<BlockItem> COIN_PILE_ITEM = ITEMS.register("coin_pile", () -> new BlockItem(COIN_PILE.get(), new Item.Properties()));
+
+    /** 바다에서 건진 낡은 해도. 펼치면 가까운 심해 왕궁이 지도로 바뀐다. */
+    public static final DeferredItem<WeatheredChart> WEATHERED_CHART = ITEMS.register("weathered_chart", () -> new WeatheredChart(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
 
     public static final DeferredItem<DeferredSpawnEggItem>
             DECKHAND_EGG = egg("pirate_deckhand_spawn_egg", DECKHAND, 0x4F6B3A, 0x9B2D2D),
@@ -66,6 +82,7 @@ public final class Content {
 
     static void register(IEventBus bus) {
         ENTITIES.register(bus);
+        BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener(Content::attributes);
         bus.addListener(Content::tab);
@@ -82,6 +99,8 @@ public final class Content {
 
     private static void tab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.COMBAT) event.insertAfter(new ItemStack(Items.BOW), new ItemStack(FATHOM_BOW.get()), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) event.accept(COIN_PILE_ITEM);
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(WEATHERED_CHART);
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         event.accept(DECKHAND_EGG);
         event.accept(GUNNER_EGG);

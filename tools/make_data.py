@@ -47,16 +47,17 @@ def table(path, kind, *pools): put(f'data/{M}/loot_table/{path}.json', {'type': 
 stores = [item('bread', 8, 3, 9), item('dried_kelp', 6, 6, 20), item('salmon', 5, 3, 8), item('string', 6, 4, 12), item('oak_planks', 6, 8, 32), item('iron_nugget', 6, 8, 24), item('gunpowder', 6, 2, 8), item('white_wool', 4, 2, 8), item('paper', 4, 2, 8)]
 goods = [item('iron_ingot', 8, 3, 10), item('gold_ingot', 6, 2, 7), item('emerald', 6, 2, 8), item('copper_ingot', 6, 8, 24), item('lapis_lazuli', 4, 4, 14), item('sugar', 4, 6, 20), item('cocoa_beans', 4, 4, 14), item('honey_bottle', 3, 2, 5), item('leather', 4, 3, 9), item('glass', 3, 8, 24), item('compass', 2), item('spyglass', 2), item('name_tag', 2)]
 prizes = [item('diamond', 6, 1, 3), item('book', 5, extra=ench), item('golden_apple', 4, 1, 2), item('nautilus_shell', 5, 1, 3), item('amethyst_shard', 4, 6, 16), item('music_disc_far', 1), item('experience_bottle', 4, 3, 9), item('saddle', 3), item('bell', 1), item('smallships:fine_grain_powder', 4, 4, 12), item('smallships:cannon', 2)]
-table('cargo/small', 'chest', pool((3, 5), *stores), pool((1, 3), *goods))
-table('cargo/medium', 'chest', pool((4, 6), *stores), pool((3, 5), *goods), pool((0, 2), *prizes))
-table('cargo/large', 'chest', pool((5, 8), *stores), pool((5, 8), *goods), pool((2, 4), *prizes))
-table('cargo/huge', 'chest', pool((8, 12), *stores), pool((8, 12), *goods), pool((5, 7), *prizes), pool(1, item('heart_of_the_sea', 1), item('trident', 1), item('enchanted_golden_apple', 1)))
-table('cargo/gilded', 'chest', pool((6, 10), *stores), pool((6, 9), *goods), pool((5, 8), *prizes), pool((4, 7), item('gold_block', 4, 2, 5), item('gold_ingot', 6, 12, 32), item('clock', 2), item('golden_carrot', 4, 8, 24)), pool(1, item('enchanted_golden_apple', 1), item('heart_of_the_sea', 1)))
-table('cargo/cold', 'chest', pool((4, 6), *stores), pool((2, 4), *goods), pool((2, 4), item('blue_ice', 4, 4, 12), item('sweet_berries', 5, 8, 24), item('rabbit_hide', 4, 4, 12), item('snowball', 2, 8, 16), item('spruce_log', 4, 8, 24)), pool((0, 2), *prizes))
-table('cargo/warm', 'chest', pool((4, 6), *stores), pool((2, 4), *goods), pool((2, 4), item('melon_slice', 5, 8, 24), item('cactus', 3, 4, 12), item('sponge', 3, 1, 4), item('tropical_fish', 3, 2, 6), item('bamboo', 3, 8, 32), item('sea_pickle', 3, 4, 10)), pool((0, 2), *prizes))
+found = lambda c: {**pool(1, item(f'{M}:weathered_chart')), 'conditions': [{'condition': 'minecraft:random_chance', 'chance': c}]}
+table('cargo/small', 'chest', pool((3, 5), *stores), pool((1, 3), *goods), found(0.05))
+table('cargo/medium', 'chest', pool((4, 6), *stores), pool((3, 5), *goods), pool((0, 2), *prizes), found(0.05))
+table('cargo/large', 'chest', pool((5, 8), *stores), pool((5, 8), *goods), pool((2, 4), *prizes), found(0.07))
+table('cargo/huge', 'chest', pool((8, 12), *stores), pool((8, 12), *goods), pool((5, 7), *prizes), pool(1, item('heart_of_the_sea', 1), item('trident', 1), item('enchanted_golden_apple', 1)), found(0.1))
+table('cargo/gilded', 'chest', pool((6, 10), *stores), pool((6, 9), *goods), pool((5, 8), *prizes), pool((4, 7), item('gold_block', 4, 2, 5), item('gold_ingot', 6, 12, 32), item('clock', 2), item('golden_carrot', 4, 8, 24)), pool(1, item('enchanted_golden_apple', 1), item('heart_of_the_sea', 1)), found(0.1))
+table('cargo/cold', 'chest', pool((4, 6), *stores), pool((2, 4), *goods), pool((2, 4), item('blue_ice', 4, 4, 12), item('sweet_berries', 5, 8, 24), item('rabbit_hide', 4, 4, 12), item('snowball', 2, 8, 16), item('spruce_log', 4, 8, 24)), pool((0, 2), *prizes), found(0.05))
+table('cargo/warm', 'chest', pool((4, 6), *stores), pool((2, 4), *goods), pool((2, 4), item('melon_slice', 5, 8, 24), item('cactus', 3, 4, 12), item('sponge', 3, 1, 4), item('tropical_fish', 3, 2, 6), item('bamboo', 3, 8, 32), item('sea_pickle', 3, 4, 10)), pool((0, 2), *prizes), found(0.05))
 wet = [item('prismarine_shard', 6, 4, 14), item('prismarine_crystals', 5, 3, 10), item('kelp', 5, 6, 20), item('sea_lantern', 3, 1, 4), item('nautilus_shell', 4, 1, 3), item('sponge', 3, 1, 3), item('copper_block', 3, 2, 6), item('gold_ingot', 5, 3, 9), item('turtle_scute', 2, 1, 2)]
-table('cargo/deep', 'chest', pool((3, 5), *wet), pool((2, 4), *goods), pool((1, 2), *prizes))
-table('cargo/deep_rich', 'chest', pool((5, 7), *wet), pool((4, 6), *goods), pool((3, 5), *prizes), pool(1, item('heart_of_the_sea', 1), item('trident', 1, extra=ench), item('conduit', 1)))
+table('cargo/deep', 'chest', pool((3, 5), *wet), pool((2, 4), *goods), pool((1, 2), *prizes), found(0.07))
+table('cargo/deep_rich', 'chest', pool((5, 7), *wet), pool((4, 6), *goods), pool((3, 5), *prizes), pool(1, item('heart_of_the_sea', 1), item('trident', 1, extra=ench), item('conduit', 1)), found(0.1))
 killed = [{'condition': 'minecraft:killed_by_player'}]
 chance = lambda c: {'condition': 'minecraft:random_chance', 'chance': c}
 table('entities/pirate_deckhand', 'entity', pool(1, item('rotten_flesh', 1, 0, 2)), {**pool(1, item('gold_nugget', 3, 1, 4), item('emerald', 1), item('dried_kelp', 2, 1, 3)), 'conditions': killed + [chance(0.35)]})
@@ -64,7 +65,7 @@ table('entities/pirate_gunner', 'entity', pool(1, item('bone', 1, 0, 2)), pool(1
 table('entities/foundered', 'entity', pool(1, item('bone', 1, 0, 2)), pool(1, item('arrow', 1, 0, 2)), {**pool(1, item('nautilus_shell', 1)), 'conditions': killed + [chance(0.03)]})
 chart = lambda dest, icon, name: item('map', 1, extra=[{'function': 'minecraft:exploration_map', 'destination': dest, 'decoration': icon, 'zoom': 2, 'search_radius': 40, 'skip_existing_chunks': False}, {'function': 'minecraft:set_name', 'target': 'item_name', 'name': {'translate': name}}])
 table('entities/pirate_captain', 'entity', pool((1, 3), item('gold_ingot', 3, 1, 4), item('emerald', 3, 1, 5), item('spyglass', 1)),
-      {**pool(1, chart('minecraft:on_treasure_maps', 'minecraft:red_x', f'item.{M}.captains_chart'), chart('minecraft:shipwreck', 'minecraft:target_x', f'item.{M}.captains_chart')), 'conditions': killed + [chance(0.6)]})
+      {**pool(1, chart('minecraft:on_treasure_maps', 'minecraft:red_x', f'item.{M}.captains_chart'), chart('minecraft:shipwreck', 'minecraft:target_x', f'item.{M}.captains_chart')), 'conditions': killed + [chance(0.6)]}, {**pool(1, item(f'{M}:weathered_chart')), 'conditions': killed + [chance(0.03)]})
 
 put(f'data/{M}/tags/entity_type/left_alone.json', {'values': ['shipwright:rowboat']})
 put(f'data/{M}/tags/item/tempting.json', {'values': ['#c:ingots/gold', '#c:gems', '#c:storage_blocks/gold', '#c:ingots/iron', '#c:ingots/netherite', {'id': '#c:music_discs', 'required': False}]})
@@ -86,11 +87,26 @@ put(f'assets/{M}/models/item/fathom_bow.json', {'parent': 'minecraft:item/genera
 for i in range(3): put(f'assets/{M}/models/item/fathom_bow_pulling_{i}.json', {'parent': f'{M}:item/fathom_bow', 'textures': {'layer0': f'{M}:item/fathom_bow_pulling_{i}'}})
 for t in ('minecraft/tags/item/enchantable/bow', 'minecraft/tags/item/enchantable/durability', 'c/tags/item/tools/bow'): put(f'data/{t}.json', {'values': [f'{M}:fathom_bow']})
 
-# 가라앉은 신전. 바다의 신전보다 드물고, 가까이에는 함께 생기지 않는다
+# 심해 왕궁. 바다의 신전보다 훨씬 드물고, 가까이에는 함께 생기지 않는다
 sea = [item('prismarine_shard', 6, 6, 18), item('prismarine_crystals', 6, 4, 14), item('nautilus_shell', 5, 1, 4), item('gold_ingot', 7, 4, 12), item('raw_gold', 5, 4, 10), item('copper_block', 3, 2, 6), item('emerald', 5, 3, 9), item('lapis_lazuli', 4, 6, 16), item('sponge', 3, 1, 3), item('sea_lantern', 3, 1, 4), item('amethyst_shard', 3, 4, 12), item('arrow', 5, 8, 24)]
 gems = [item('diamond', 7, 1, 4), item('gold_block', 4, 1, 3), item('book', 6, extra=ench), item('golden_apple', 4, 1, 2), item('experience_bottle', 5, 4, 12), item('turtle_helmet', 2, extra=ench), item('tube_coral_block', 2, 2, 6), item('name_tag', 2), item('spyglass', 2)]
 table('temple/offering', 'chest', pool((4, 6), *sea), pool((1, 2), *gems))
 table('temple/vault', 'chest', pool((3, 5), *sea), pool((3, 5), *gems), pool(1, item('heart_of_the_sea', 5), item(f'{M}:fathom_bow', 3, extra=ench), item('trident', 2, extra=ench), item('enchanted_golden_apple', 1), item('tide_armor_trim_smithing_template', 3)))
-put(f'data/{M}/worldgen/structure/lost_temple.json', {'type': f'{M}:lost_temple', 'biomes': '#minecraft:is_deep_ocean', 'step': 'surface_structures',
+table('palace/stores', 'chest', pool((3, 5), item('dried_kelp', 6, 6, 20), item('cod', 5, 3, 10), item('salmon', 5, 3, 8), item('string', 4, 4, 12), item('copper_ingot', 6, 6, 18), item('iron_ingot', 5, 3, 9), item('gold_nugget', 7, 8, 28), item('prismarine_shard', 5, 4, 12), item('glow_ink_sac', 4, 3, 9), item('sea_pickle', 3, 3, 8), item('sponge', 2, 1, 2), item('tnt', 1, 1, 3)))
+table('palace/armory', 'chest', pool((3, 5), item('arrow', 7, 12, 40), item('gold_ingot', 6, 4, 12), item('iron_ingot', 6, 4, 12), item('turtle_scute', 4, 1, 4), item('golden_horse_armor', 2), item('diamond_horse_armor', 1), item('spectral_arrow', 4, 6, 18)), pool((1, 2), *(item(n, w, extra=ench) for n, w in (('diamond_sword', 2), ('diamond_helmet', 2), ('diamond_boots', 2), ('iron_chestplate', 3), ('iron_leggings', 3), ('turtle_helmet', 2), ('crossbow', 3)))))
+table('palace/study', 'chest', pool((3, 5), item('paper', 6, 4, 14), item('ink_sac', 5, 3, 10), item('glow_ink_sac', 4, 2, 8), item('book', 5, 2, 6), item('map', 3, 1, 3), item('compass', 3), item('spyglass', 3), item('amethyst_shard', 4, 4, 12), item('experience_bottle', 5, 4, 12)), pool((1, 2), item('book', 1, extra=ench)))
+table('palace/trinket', 'chest', pool(1, item('gold_nugget', 7, 4, 14), item('gold_ingot', 5, 1, 4), item('emerald', 4, 1, 4), item('nautilus_shell', 3), item('prismarine_crystals', 4, 2, 6), item('lapis_lazuli', 3, 3, 9), item('diamond', 1), item('angler_pottery_sherd', 1), item('shelter_pottery_sherd', 1), item('snort_pottery_sherd', 1)))
+put(f'data/{M}/worldgen/structure/fathom_palace.json', {'type': f'{M}:fathom_palace', 'biomes': '#minecraft:is_deep_ocean', 'step': 'surface_structures',
     'spawn_overrides': {'monster': {'bounding_box': 'piece', 'spawns': [{'type': 'minecraft:drowned', 'weight': 1, 'minCount': 1, 'maxCount': 2}, {'type': foundered, 'weight': 1, 'minCount': 1, 'maxCount': 2}]}}})
-put(f'data/{M}/worldgen/structure_set/lost_temples.json', {'structures': [{'structure': f'{M}:lost_temple', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': 36, 'separation': 12, 'salt': 1914112025, 'exclusion_zone': {'other_set': 'minecraft:ocean_monuments', 'chunk_count': 8}}})
+put(f'data/{M}/worldgen/structure_set/fathom_palaces.json', {'structures': [{'structure': f'{M}:fathom_palace', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': 72, 'separation': 28, 'salt': 1914112025, 'exclusion_zone': {'other_set': 'minecraft:ocean_monuments', 'chunk_count': 10}}})
+
+# 금화 더미와 낡은 해도
+layers = lambda n: f'{M}:block/coin_pile' + (f'_{n}' if n < 8 else '')
+put(f'assets/{M}/blockstates/coin_pile.json', {'variants': {f'layers={n}': [{'model': layers(n), **({'y': r} if r else {})} for r in (0, 90, 180, 270)] for n in range(1, 9)}})
+for n in range(1, 8):
+    h = n * 2; side = {'uv': [0, 16 - h, 16, 16], 'texture': '#coins'}
+    put(f'assets/{M}/models/block/coin_pile_{n}.json', {'parent': 'minecraft:block/block', 'textures': {'coins': f'{M}:block/coin_pile', 'particle': f'{M}:block/coin_pile'}, 'elements': [{'from': [0, 0, 0], 'to': [16, h, 16], 'faces': {'down': {'texture': '#coins', 'cullface': 'down'}, 'up': {'texture': '#coins'}, **{d: {**side, 'cullface': d} for d in ('north', 'south', 'west', 'east')}}}]})
+put(f'assets/{M}/models/block/coin_pile.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': f'{M}:block/coin_pile'}})
+put(f'assets/{M}/models/item/coin_pile.json', {'parent': f'{M}:block/coin_pile_2'})
+put(f'assets/{M}/models/item/weathered_chart.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{M}:item/weathered_chart'}})
+put('data/minecraft/tags/block/mineable/shovel.json', {'values': [f'{M}:coin_pile']})

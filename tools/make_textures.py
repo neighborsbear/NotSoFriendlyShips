@@ -139,3 +139,26 @@ def bow(name, bend, nock):
         if 0 <= x < 16 and 0 <= y < 16: im.putpixel((x, y), c + (255,))
     out = OUT.parent / 'item'; out.mkdir(exist_ok=True); im.save(out / (name + '.png'))
 bow('fathom_bow', 0, None); bow('fathom_bow_pulling_0', 0.8, (10, 10)); bow('fathom_bow_pulling_1', 1.4, (11, 11)); bow('fathom_bow_pulling_2', 2, (12, 12))
+
+# 금화 더미: 겹쳐 쌓인 동전
+def pile():
+    r = random.Random(5); im = Image.new('RGBA', (16, 16), (196, 138, 40, 255))
+    coin = ('.###.', '#####', '#####', 'ddddd', '.ddd.')
+    spots = [(x * 5 + (y % 2) * 3 + r.randint(0, 1), y * 4 + r.randint(0, 1)) for y in range(4) for x in range(3)]; r.shuffle(spots)
+    for x, y in spots:
+        lit = r.choice(((250, 206, 76), (244, 196, 66), (252, 214, 92)))
+        for dy, row in enumerate(coin):
+            for dx, c in enumerate(row):
+                if c != '.': im.putpixel(((x + dx) % 16, (y + dy) % 16), ((214, 156, 48) if c == 'd' else (255, 236, 150) if (dx, dy) in ((1, 0), (2, 0), (0, 1)) else (228, 174, 56) if (dx, dy) == (2, 1) else lit) + (255,))
+    out = OUT.parent / 'block'; out.mkdir(exist_ok=True); im.save(out / 'coin_pile.png')
+pile()
+# 낡은 해도: 말린 양끝, 물때, 붉은 가위표
+def chart():
+    rows = ['................', '..oooooooooooo..', '.obbbbbbbbbbbbo.', '.odddddddddddd o'.replace(' ', ''), '..olllllllllo...', '..ollwlllllllo..', '..olwwllrlrllo..', '..ollwlllrlllo..', '...olllkrlrllo..', '..ollkkllllllo..', '..olkllllwwllo..', '..ollllllwwlo...', '.obbbbbbbbbbbbo.', '.oddddddddddddo.', '..oooooooooooo..', '................']
+    key = {'o': (74, 48, 28), 'b': (214, 186, 132), 'd': (160, 122, 74), 'l': (196, 166, 112), 'w': (96, 150, 142), 'r': (186, 50, 40), 'k': (96, 66, 40)}
+    im = Image.new('RGBA', (16, 16))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row[:16]):
+            if c in key: im.putpixel((x, y), key[c] + (255,))
+    im.save(OUT.parent / 'item' / 'weathered_chart.png')
+chart()

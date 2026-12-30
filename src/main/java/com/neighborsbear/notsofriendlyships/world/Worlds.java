@@ -13,8 +13,8 @@ public final class Worlds {
     private static final DeferredRegister<StructureType<?>> TYPES = DeferredRegister.create(Registries.STRUCTURE_TYPE, NotSoFriendlyShips.ID);
     private static final DeferredRegister<StructurePieceType> PIECES = DeferredRegister.create(Registries.STRUCTURE_PIECE, NotSoFriendlyShips.ID);
 
-    public static final DeferredHolder<StructureType<?>, StructureType<LostTemple>> LOST_TEMPLE = TYPES.register("lost_temple", () -> () -> LostTemple.CODEC);
-    public static final DeferredHolder<StructurePieceType, StructurePieceType.StructureTemplateType> LOST_TEMPLE_PIECE = PIECES.register("lost_temple", () -> (StructurePieceType.StructureTemplateType) LostTemplePiece::new);
+    public static final DeferredHolder<StructureType<?>, StructureType<FathomPalace>> FATHOM_PALACE = TYPES.register("fathom_palace", () -> () -> FathomPalace.CODEC);
+    public static final DeferredHolder<StructurePieceType, StructurePieceType.StructureTemplateType> FATHOM_PALACE_PIECE = PIECES.register("fathom_palace", () -> (StructurePieceType.StructureTemplateType) FathomPalacePiece::new);
 
     public static void register(IEventBus bus) {
         TYPES.register(bus);

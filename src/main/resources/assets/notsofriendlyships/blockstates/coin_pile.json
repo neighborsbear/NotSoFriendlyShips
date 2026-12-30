@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "layers=1": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_1"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_1",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_1",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_1",
+        "y": 270
+      }
+    ],
+    "layers=2": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_2"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_2",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_2",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_2",
+        "y": 270
+      }
+    ],
+    "layers=3": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_3"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_3",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_3",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_3",
+        "y": 270
+      }
+    ],
+    "layers=4": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_4"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_4",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_4",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_4",
+        "y": 270
+      }
+    ],
+    "layers=5": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_5"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_5",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_5",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_5",
+        "y": 270
+      }
+    ],
+    "layers=6": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_6"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_6",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_6",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_6",
+        "y": 270
+      }
+    ],
+    "layers=7": [
+      {
+        "model": "notsofriendlyships:block/coin_pile_7"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_7",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_7",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile_7",
+        "y": 270
+      }
+    ],
+    "layers=8": [
+      {
+        "model": "notsofriendlyships:block/coin_pile"
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile",
+        "y": 90
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile",
+        "y": 180
+      },
+      {
+        "model": "notsofriendlyships:block/coin_pile",
+        "y": 270
+      }
+    ]
+  }
+}

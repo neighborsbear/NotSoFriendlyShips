@@ -1,5 +1,5 @@
 {
-  "type": "notsofriendlyships:lost_temple",
+  "type": "notsofriendlyships:fathom_palace",
   "biomes": "#minecraft:is_deep_ocean",
   "step": "surface_structures",
   "spawn_overrides": {

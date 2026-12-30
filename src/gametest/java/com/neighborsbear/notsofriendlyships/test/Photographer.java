@@ -7,8 +7,8 @@ import com.neighborsbear.notsofriendlyships.sail.Helm;
 import com.neighborsbear.notsofriendlyships.ship.CrewProfile;
 import com.neighborsbear.notsofriendlyships.ship.Fleet;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip;
-import com.neighborsbear.notsofriendlyships.world.LostTemple;
-import com.neighborsbear.notsofriendlyships.world.LostTemplePiece;
+import com.neighborsbear.notsofriendlyships.world.FathomPalace;
+import com.neighborsbear.notsofriendlyships.world.FathomPalacePiece;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.api.ShipRegistry;
 import com.talhanation.smallships.world.entity.ship.Ship;
@@ -58,6 +58,8 @@ public final class Photographer {
     private static final boolean ON = Boolean.getBoolean("notsofriendlyships.photos");
     private static final String ONLY = System.getProperty("notsofriendlyships.photos.only", "all");
     private static final int SEA = -12;
+    /** 왕궁 사진의 물 위. 왕궁 바닥 위로 44층 물이 있다. */
+    private static final int DEEP_SEA = 12;
     private static final List<Step> STEPS = new ArrayList<>();
     private static boolean created, planned;
     private static int wait, next;
@@ -97,9 +99,9 @@ public final class Photographer {
         LevelSettings settings = new LevelSettings("photos", GameType.SPECTATOR, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel("photos-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false), access -> {
             var flat = new FlatLevelGeneratorSettings(Optional.empty(), access.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.OCEAN), List.of());
-            // 신전 사진은 깊은 바다에서 찍는다. 두 경우 모두 물 높이는 SEA다.
-            boolean deep = ONLY.equals("temple");
-            flat.getLayersInfo().add(new FlatLayerInfo(deep ? 6 : 38, Blocks.STONE));
+            // 왕궁 사진은 깊은 바다에서 찍는다. 돌 30층과 모래 2층 위로 물이 차 있고, 물 위는 얕은 쪽 SEA, 깊은 쪽 DEEP_SEA다.
+            boolean deep = ONLY.equals("palace");
+            flat.getLayersInfo().add(new FlatLayerInfo(deep ? 30 : 38, Blocks.STONE));
             flat.getLayersInfo().add(new FlatLayerInfo(2, Blocks.SAND));
             flat.getLayersInfo().add(new FlatLayerInfo(deep ? 45 : 13, Blocks.WATER));
             flat.updateLayers();
@@ -136,13 +138,13 @@ public final class Photographer {
     }
 
     private static boolean wants(String part) {
-        return ONLY.equals("all") && !part.matches("logo|guide|wreck|deep|temple") || ONLY.equals(part);
+        return ONLY.equals("all") && !part.matches("logo|guide|wreck|deep|palace") || ONLY.equals(part);
     }
 
     private static void plan() {
         if (wants("wreck")) wreck();
         if (wants("deep")) deep();
-        if (wants("temple")) temple();
+        if (wants("palace")) palace();
         add(20, () -> {
             Minecraft.getInstance().options.hideGui = true;
             Minecraft.getInstance().options.renderDistance().set(12);
@@ -555,35 +557,40 @@ public final class Photographer {
         }));
     }
 
-    /** 바다 밑에 묻힌 신전과 그 안, 파운더드의 활. 밤눈과 물속 숨을 준다. 몹은 움직이지 않는다. */
-    private static void temple() {
+    /** 바다 밑에 묻힌 심해 왕궁과 그 안, 파운더드의 활. 밤눈과 물속 숨을 준다. 몹은 움직이지 않는다. */
+    private static void palace() {
         double x = 60000, z = 0;
-        int floor = SEA - 44;
+        int floor = DEEP_SEA - 44;
         // 물안개를 걷어 멀리까지 보이게 하고, 청크를 먼저 불러온다
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) -> {
             event.setNearPlaneDistance(10);
             event.setFarPlaneDistance(110);
             event.setCanceled(true);
         });
-        add(40, () -> look(x + 38, floor + 24, z + 38, x, floor + 8, z));
+        add(40, () -> look(x + 62, floor + 44, z + 70, x, floor + 8, z));
         add(160, () -> {});
         add(40, () -> server(level -> {
-            var temple = level.getStructureManager().getOrCreate(LostTemple.TEMPLATE);
-            BlockPos origin = new BlockPos((int) x - LostTemple.SIZE_XZ / 2, floor - LostTemple.FLOOR, (int) z - LostTemple.SIZE_XZ / 2);
-            temple.placeInWorld(level, origin, origin, LostTemplePiece.settings(Rotation.NONE), level.random, 2);
+            BlockPos corner = new BlockPos((int) x - FathomPalace.HALF, floor - FathomPalace.FLOOR, (int) z - FathomPalace.HALF);
+            for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+                var tile = level.getStructureManager().getOrCreate(FathomPalace.tile(i, j));
+                BlockPos at = corner.offset(FathomPalace.STARTS[i], 0, FathomPalace.STARTS[j]);
+                tile.placeInWorld(level, at, at, FathomPalacePiece.settings(Rotation.NONE, FathomPalace.STARTS[i], FathomPalace.STARTS[j]), level.random, 2);
+            }
             me(level).addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 9999, 0, false, false, false));
             me(level).addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 9999, 0, false, false, false));
-            level.getEntitiesOfClass(Mob.class, new AABB(x - 40, floor - 5, z - 40, x + 40, floor + 40, z + 40)).forEach(mob -> mob.setNoAi(true));
+            level.getEntitiesOfClass(Mob.class, new AABB(x - 60, floor - 30, z - 60, x + 60, floor + 50, z + 60)).forEach(mob -> mob.setNoAi(true));
         }));
         add(30, () -> Minecraft.getInstance().options.hideGui = true);
-        add(30, () -> look(x + 30, floor + 21, z + 33, x, floor + 6, z));
-        add(4, () -> shoot("temple_wide"));
-        add(30, () -> look(x + 5, floor + 5, z + 34, x, floor + 9, z));
-        add(4, () -> shoot("temple_front"));
-        add(30, () -> look(x + 0.5, floor + 41, z + 18, x + 0.5, floor, z));
-        add(4, () -> shoot("temple_top"));
-        add(30, () -> look(x + 0.5, floor + 7, z + 5.4, x + 0.5, floor + 6.5, z - 10));
-        add(4, () -> shoot("temple_in"));
+        // 중심에서의 상대 위치(층은 바닥 기준)로 카메라를 놓고 찍는다
+        palaceShot("palace_wide", x, floor, z, 62, 44, 70, 0, 8, 0);
+        palaceShot("palace_front", x, floor, z, 0, 8, 52, 0, 8, 0);
+        palaceShot("palace_top", x, floor, z, -46, 32, 46, 0, 4, 0);
+        palaceShot("palace_hall", x, floor, z, 0, 8, 14, 0, 8, -12);
+        palaceShot("palace_wing", x, floor, z, 11, 6, -1, 11, 5, -6);
+        palaceShot("palace_up", x, floor, z, 9, 15, -2, 13, 12, -8);
+        palaceShot("palace_dome", x, floor, z, 29, 4, 33, 29, 4, 24);
+        palaceShot("palace_hoard", x, floor, z, 0, -4, 8, 0, -10, -2);
+        palaceShot("palace_under", x, floor, z, 7, -9, 17, -9, -12, 17);
         // 활을 당긴 파운더드를 가까이서 찍는다
         double bx = x + 60, bz = z;
         Foundered[] mob = new Foundered[1];
@@ -600,6 +607,12 @@ public final class Photographer {
         add(30, () -> look(bx, floor + 1.8, bz + 2.0, bx, floor + 1.5, bz));
         add(4, () -> shoot("d_bow"));
         add(2, () -> server(level -> mob[0].discard()));
+    }
+
+    /** 왕궁 중심 기준 상대 위치 (cx, cy, cz)에서 (tx, ty, tz)를 보고 찍는다. 청크가 올라올 시간을 준다. */
+    private static void palaceShot(String name, double x, int floor, double z, double cx, double cy, double cz, double tx, double ty, double tz) {
+        add(30, () -> look(x + cx, floor + cy, z + cz, x + tx, floor + ty, z + tz));
+        add(4, () -> shoot(name));
     }
 
     private static void press(net.minecraft.client.gui.components.events.ContainerEventHandler in, String word) {

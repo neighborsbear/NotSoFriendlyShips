@@ -14,8 +14,10 @@ import com.neighborsbear.notsofriendlyships.ship.Fleet;
 import com.neighborsbear.notsofriendlyships.ship.PirateMark;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip.Mood;
-import com.neighborsbear.notsofriendlyships.world.LostTemple;
-import com.neighborsbear.notsofriendlyships.world.LostTemplePiece;
+import com.neighborsbear.notsofriendlyships.world.CoinPile;
+import com.neighborsbear.notsofriendlyships.world.FathomPalace;
+import com.neighborsbear.notsofriendlyships.world.FathomPalacePiece;
+import com.neighborsbear.notsofriendlyships.world.PalaceSearch;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.api.ShipRegistry;
 import com.talhanation.smallships.world.entity.projectile.AbstractCannonBall;
@@ -33,13 +35,28 @@ import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biomes;
@@ -48,7 +65,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @GameTestHolder(NotSoFriendlyShips.ID)
@@ -560,34 +579,114 @@ public class PirateTests {
         });
     }
 
-    /** 가라앉은 신전은 바닥에 묻혀 있고, 상자와 드라운드와 파운더드가 있으며, 해적은 없다 */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void templeStands(GameTestHelper helper) {
+    /** 심해 왕궁은 16조각이 맞물려 바닥에 묻히고, 상자와 금화 더미와 드라운드와 파운더드가 있으며, 해적은 없다 */
+    @GameTest(template = "empty", timeoutTicks = 2000)
+    public static void palaceStands(GameTestHelper helper) {
         Sea sea = new Sea(helper, 18, 96);
-        var temple = helper.getLevel().getStructureManager().getOrCreate(LostTemple.TEMPLATE);
-        Vec3i size = temple.getSize();
-        helper.assertTrue(size.getX() == LostTemple.SIZE_XZ && size.getZ() == LostTemple.SIZE_XZ, "size " + size);
-        helper.assertTrue(size.getY() >= 25 && size.getY() <= 40, "height " + size.getY());
-        BlockPos origin = new BlockPos(sea.x - LostTemple.SIZE_XZ / 2, Sea.WATER - Sea.DEPTH - LostTemple.FLOOR, sea.z - LostTemple.SIZE_XZ / 2);
-        BlockPos max = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
-        temple.placeInWorld(sea.level, origin, origin, LostTemplePiece.settings(Rotation.NONE), sea.level.random, 2);
+        ServerLevel level = sea.level;
+        BlockPos origin = new BlockPos(sea.x - FathomPalace.HALF, Sea.WATER - Sea.DEPTH - FathomPalace.FLOOR, sea.z - FathomPalace.HALF);
+        BlockPos max = origin.offset(FathomPalace.SIZE - 1, FathomPalace.FLOOR + FathomPalace.HEIGHT - 1, FathomPalace.SIZE - 1);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+            var tile = level.getStructureManager().getOrCreate(FathomPalace.tile(i, j));
+            Vec3i size = tile.getSize();
+            helper.assertTrue(size.getX() == FathomPalace.SIZES[i] && size.getZ() == FathomPalace.SIZES[j], "tile " + i + "_" + j + " size " + size);
+            BlockPos at = origin.offset(FathomPalace.STARTS[i], 0, FathomPalace.STARTS[j]);
+            tile.placeInWorld(level, at, at, FathomPalacePiece.settings(Rotation.NONE, FathomPalace.STARTS[i], FathomPalace.STARTS[j]), level.random, 2);
+        }
         helper.runAfterDelay(5, () -> {
-            int chests = 0, unset = 0;
+            int containers = 0, coins = 0;
+            Set<ResourceKey<LootTable>> tables = new HashSet<>();
             for (BlockPos pos : BlockPos.betweenClosed(origin, max)) {
-                if (sea.level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
-                    chests++;
-                    if (chest.getLootTable() == null) unset++;
+                BlockState state = level.getBlockState(pos);
+                if (state.is(Content.COIN_PILE.get())) coins++;
+                if (state.hasBlockEntity() && level.getBlockEntity(pos) instanceof RandomizableContainer container && container.getLootTable() != null) {
+                    containers++;
+                    tables.add(container.getLootTable());
                 }
             }
-            List<Entity> all = sea.level.getEntitiesOfClass(Entity.class, new AABB(origin.getX(), origin.getY(), origin.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1), e -> !(e instanceof ServerPlayer));
+            LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(origin)).create(LootContextParamSets.CHEST);
+            for (ResourceKey<LootTable> key : tables) {
+                LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
+                helper.assertTrue(table != LootTable.EMPTY, "missing loot table " + key.location());
+                int items = 0;
+                for (int roll = 0; roll < 5; roll++) items += table.getRandomItems(params).size();
+                helper.assertTrue(items > 0, "loot table gives nothing: " + key.location());
+            }
+            List<Entity> all = level.getEntitiesOfClass(Entity.class, new AABB(origin.getX(), origin.getY(), origin.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1), e -> !(e instanceof ServerPlayer));
             List<Foundered> founderedMobs = all.stream().filter(e -> e instanceof Foundered).map(e -> (Foundered) e).toList();
             long drowned = all.stream().filter(e -> e instanceof Drowned).count(), pirates = all.stream().filter(e -> e instanceof Pirate).count();
             boolean bows = founderedMobs.stream().allMatch(f -> f.getMainHandItem().is(Content.FATHOM_BOW.get()));
-            log("temple: {} chests ({} without loot), {} drowned, {} foundered, {} pirates", chests, unset, drowned, founderedMobs.size(), pirates);
-            helper.assertTrue(chests >= 4 && unset == 0, "chests " + chests + ", without loot " + unset);
-            helper.assertTrue(drowned > 0 && !founderedMobs.isEmpty(), "drowned " + drowned + ", foundered " + founderedMobs.size());
+            log("palace: {} containers in {} loot tables, {} coin piles, {} drowned, {} foundered, {} pirates", containers, tables.size(), coins, drowned, founderedMobs.size(), pirates);
+            helper.assertTrue(containers >= 20, "containers " + containers);
+            helper.assertTrue(coins >= 400, "coin piles " + coins);
+            helper.assertTrue(drowned >= 8 && founderedMobs.size() >= 8, "drowned " + drowned + ", foundered " + founderedMobs.size());
             helper.assertTrue(bows, "a foundered without the fathom bow");
-            helper.assertTrue(pirates == 0, "pirates in the temple: " + pirates);
+            helper.assertTrue(pirates == 0, "pirates in the palace: " + pirates);
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    /** 금화 더미는 물속에 놓여도 물을 머금고, 층이 쌓이며, 깨면 금화 조각이 나온다 */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void coinPile(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 19, 64);
+        ServerLevel level = sea.level;
+        ServerPlayer player = sea.sailor(sea.ship("smallships:cog", 40, 40, 0));
+        BlockPos floor = new BlockPos(sea.x, Sea.WATER - Sea.DEPTH + 1, sea.z);
+        pour(level, player, floor.below(), new ItemStack(Content.COIN_PILE_ITEM.get()));
+        BlockState first = level.getBlockState(floor);
+        helper.assertTrue(first.is(Content.COIN_PILE.get()) && first.getValue(CoinPile.WATERLOGGED) && first.getFluidState().is(FluidTags.WATER), "not kept in water: " + first);
+        pour(level, player, floor, new ItemStack(Content.COIN_PILE_ITEM.get()));
+        BlockState second = level.getBlockState(floor);
+        helper.assertTrue(second.getValue(CoinPile.LAYERS) == 2 && second.getValue(CoinPile.WATERLOGGED), "layers did not stack: " + second);
+        level.destroyBlock(floor, true);
+        int nuggets = level.getEntitiesOfClass(ItemEntity.class, new AABB(floor).inflate(2)).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.GOLD_NUGGET)).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(nuggets == 2, "nuggets " + nuggets);
+        helper.assertTrue(level.getFluidState(floor).is(FluidTags.WATER), "the water left");
+        sea.close();
+        helper.succeed();
+    }
+
+    /** 자리에 금화 더미를 한 번 놓는다. 위를 누르면 그 더미에 한 층이 쌓인다. */
+    private static void pour(ServerLevel level, Player player, BlockPos on, ItemStack stack) {
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), Direction.UP, on, false);
+        Content.COIN_PILE_ITEM.get().place(new BlockPlaceContext(new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, hit)));
+    }
+
+    /** 바다에서 건진 낡은 해도는 깊은 바다의 짐 대부분에는 없고, 짐마다 2에서 12퍼센트쯤 들어 있다 */
+    @GameTest(template = "empty")
+    public static void chartInCargo(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        LootParams params = new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+        int tables = 0;
+        for (ResourceLocation id : server.reloadableRegistries().getKeys(Registries.LOOT_TABLE)) {
+            if (!id.getNamespace().equals(NotSoFriendlyShips.ID) || !id.getPath().startsWith("cargo/")) continue;
+            LootTable table = server.reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
+            int withChart = 0;
+            for (int roll = 0; roll < 2000; roll++) {
+                if (table.getRandomItems(params).stream().anyMatch(stack -> stack.is(Content.WEATHERED_CHART.get()))) withChart++;
+            }
+            double share = withChart / 2000.0;
+            log("chart in {}: {}", id.getPath(), share);
+            helper.assertTrue(share >= 0.02 && share <= 0.12, id + " chart share " + share);
+            tables++;
+        }
+        helper.assertTrue(tables > 0, "no cargo loot tables");
+        helper.succeed();
+    }
+
+    /** 시험 세계에는 왕궁이 없어서 해도 찾기는 빈 결과로 끝나고, 예외 없이 끝난다 */
+    @GameTest(template = "empty", timeoutTicks = 2400)
+    public static void chartFindsNothingHere(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 20, 96);
+        var search = PalaceSearch.find(sea.level, new BlockPos(sea.x, Sea.WATER, sea.z));
+        int[] done = {0};
+        helper.onEachTick(() -> {
+            if (done[0] != 0 || !search.isDone()) return;
+            done[0] = 1;
+            helper.assertTrue(!search.isCompletedExceptionally(), "the search threw");
+            helper.assertTrue(search.join().isEmpty(), "found " + search.join());
             sea.close();
             helper.succeed();
         });
