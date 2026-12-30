@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import com.neighborsbear.notsofriendlyships.crew.BoneDart;
 import com.neighborsbear.notsofriendlyships.crew.Captain;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
+import com.neighborsbear.notsofriendlyships.crew.FathomBow;
 import com.neighborsbear.notsofriendlyships.crew.Foundered;
 import net.minecraft.client.model.DrownedModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -19,6 +20,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.SkeletonRenderer;
@@ -28,10 +30,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -51,6 +57,21 @@ public final class ClientSetup {
 
     public ClientSetup(IEventBus bus, ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        // 심해활은 바닐라 활과 같은 자세와 당김 그림을 쓴다
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            ItemProperties.register(Content.FATHOM_BOW.get(), ResourceLocation.withDefaultNamespace("pull"), (stack, level, entity, seed) -> {
+                if (entity == null) return 0.0F;
+                return entity.getUseItem() != stack ? 0.0F : (float) (stack.getUseDuration(entity) - entity.getUseItemRemainingTicks()) / 20.0F;
+            });
+            ItemProperties.register(Content.FATHOM_BOW.get(), ResourceLocation.withDefaultNamespace("pulling"), (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F);
+        }));
+        // 바닐라는 활을 당기면 시야가 좁아지는데, 그 검사가 활만 본다
+        NeoForge.EVENT_BUS.addListener((ComputeFovModifierEvent event) -> {
+            Player player = event.getPlayer();
+            if (!player.isUsingItem() || !(player.getUseItem().getItem() instanceof FathomBow)) return;
+            float f1 = Math.min((float) player.getTicksUsingItem() / 20.0F, 1.0F);
+            event.setNewFovModifier(event.getNewFovModifier() * (1.0F - f1 * f1 * 0.15F));
+        });
         bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions event) -> {
             event.registerLayerDefinition(CLOTHES, () -> LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(0.28F), 0), 64, 32));
             event.registerLayerDefinition(LOOSE_CLOTHES, () -> LayerDefinition.create(HumanoidModel.createMesh(new CubeDeformation(0.5F), 0), 64, 32));

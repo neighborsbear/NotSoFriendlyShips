@@ -9,6 +9,7 @@ import com.neighborsbear.notsofriendlyships.ship.CrewProfile;
 import com.neighborsbear.notsofriendlyships.ship.Fleet;
 import com.neighborsbear.notsofriendlyships.ship.PirateMark;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip;
+import com.neighborsbear.notsofriendlyships.world.Worlds;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.world.entity.projectile.AbstractCannonBall;
 import com.talhanation.smallships.world.entity.ship.Ship;
@@ -53,6 +54,7 @@ public class NotSoFriendlyShips {
     public NotSoFriendlyShips(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
         Content.register(bus);
+        Worlds.register(bus);
         NeoForge.EVENT_BUS.register(Fleet.Events.class);
         NeoForge.EVENT_BUS.register(Wrecks.class);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new CrewProfile.Loader()));

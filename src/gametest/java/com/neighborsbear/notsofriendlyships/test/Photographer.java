@@ -1,10 +1,14 @@
 package com.neighborsbear.notsofriendlyships.test;
 
+import com.neighborsbear.notsofriendlyships.Content;
 import com.neighborsbear.notsofriendlyships.NotSoFriendlyShips;
+import com.neighborsbear.notsofriendlyships.crew.Foundered;
 import com.neighborsbear.notsofriendlyships.sail.Helm;
 import com.neighborsbear.notsofriendlyships.ship.CrewProfile;
 import com.neighborsbear.notsofriendlyships.ship.Fleet;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip;
+import com.neighborsbear.notsofriendlyships.world.LostTemple;
+import com.neighborsbear.notsofriendlyships.world.LostTemplePiece;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.api.ShipRegistry;
 import com.talhanation.smallships.world.entity.ship.Ship;
@@ -12,23 +16,29 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -87,9 +97,11 @@ public final class Photographer {
         LevelSettings settings = new LevelSettings("photos", GameType.SPECTATOR, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel("photos-" + System.currentTimeMillis(), settings, new WorldOptions(1, false, false), access -> {
             var flat = new FlatLevelGeneratorSettings(Optional.empty(), access.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.OCEAN), List.of());
-            flat.getLayersInfo().add(new FlatLayerInfo(38, Blocks.STONE));
+            // 신전 사진은 깊은 바다에서 찍는다. 두 경우 모두 물 높이는 SEA다.
+            boolean deep = ONLY.equals("temple");
+            flat.getLayersInfo().add(new FlatLayerInfo(deep ? 6 : 38, Blocks.STONE));
             flat.getLayersInfo().add(new FlatLayerInfo(2, Blocks.SAND));
-            flat.getLayersInfo().add(new FlatLayerInfo(13, Blocks.WATER));
+            flat.getLayersInfo().add(new FlatLayerInfo(deep ? 45 : 13, Blocks.WATER));
             flat.updateLayers();
             return access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions()
                     .replaceOverworldGenerator(access, new FlatLevelSource(flat));
@@ -124,12 +136,13 @@ public final class Photographer {
     }
 
     private static boolean wants(String part) {
-        return ONLY.equals("all") && !part.matches("logo|guide|wreck|deep") || ONLY.equals(part);
+        return ONLY.equals("all") && !part.matches("logo|guide|wreck|deep|temple") || ONLY.equals(part);
     }
 
     private static void plan() {
         if (wants("wreck")) wreck();
         if (wants("deep")) deep();
+        if (wants("temple")) temple();
         add(20, () -> {
             Minecraft.getInstance().options.hideGui = true;
             Minecraft.getInstance().options.renderDistance().set(12);
@@ -540,6 +553,53 @@ public final class Photographer {
             NotSoFriendlyShips.LOGGER.info("[photo] found below: {} at {} blocks", wrecks.size(), wrecks.stream().map(s -> (int) s.distanceTo(me(level))).toList());
             com.neighborsbear.notsofriendlyships.Config.DEEP_CHANCE.set(0.0);
         }));
+    }
+
+    /** 바다 밑에 묻힌 신전과 그 안, 파운더드의 활. 밤눈과 물속 숨을 준다. 몹은 움직이지 않는다. */
+    private static void temple() {
+        double x = 60000, z = 0;
+        int floor = SEA - 44;
+        // 물안개를 걷어 멀리까지 보이게 하고, 청크를 먼저 불러온다
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) -> {
+            event.setNearPlaneDistance(10);
+            event.setFarPlaneDistance(110);
+            event.setCanceled(true);
+        });
+        add(40, () -> look(x + 38, floor + 24, z + 38, x, floor + 8, z));
+        add(160, () -> {});
+        add(40, () -> server(level -> {
+            var temple = level.getStructureManager().getOrCreate(LostTemple.TEMPLATE);
+            BlockPos origin = new BlockPos((int) x - LostTemple.SIZE_XZ / 2, floor - LostTemple.FLOOR, (int) z - LostTemple.SIZE_XZ / 2);
+            temple.placeInWorld(level, origin, origin, LostTemplePiece.settings(Rotation.NONE), level.random, 2);
+            me(level).addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 9999, 0, false, false, false));
+            me(level).addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 9999, 0, false, false, false));
+            level.getEntitiesOfClass(Mob.class, new AABB(x - 40, floor - 5, z - 40, x + 40, floor + 40, z + 40)).forEach(mob -> mob.setNoAi(true));
+        }));
+        add(30, () -> Minecraft.getInstance().options.hideGui = true);
+        add(30, () -> look(x + 30, floor + 21, z + 33, x, floor + 6, z));
+        add(4, () -> shoot("temple_wide"));
+        add(30, () -> look(x + 5, floor + 5, z + 34, x, floor + 9, z));
+        add(4, () -> shoot("temple_front"));
+        add(30, () -> look(x + 0.5, floor + 41, z + 18, x + 0.5, floor, z));
+        add(4, () -> shoot("temple_top"));
+        add(30, () -> look(x + 0.5, floor + 7, z + 5.4, x + 0.5, floor + 6.5, z - 10));
+        add(4, () -> shoot("temple_in"));
+        // 활을 당긴 파운더드를 가까이서 찍는다
+        double bx = x + 60, bz = z;
+        Foundered[] mob = new Foundered[1];
+        add(30, () -> server(level -> {
+            mob[0] = Content.FOUNDERED.get().create(level);
+            mob[0].moveTo(bx, floor, bz, 0, 0);
+            mob[0].finalizeSpawn(level, level.getCurrentDifficultyAt(mob[0].blockPosition()), MobSpawnType.COMMAND, null);
+            mob[0].setNoAi(true);
+            mob[0].setAggressive(true);
+            mob[0].setYBodyRot(0);
+            mob[0].setYHeadRot(0);
+            level.addFreshEntity(mob[0]);
+        }));
+        add(30, () -> look(bx, floor + 1.8, bz + 2.0, bx, floor + 1.5, bz));
+        add(4, () -> shoot("d_bow"));
+        add(2, () -> server(level -> mob[0].discard()));
     }
 
     private static void press(net.minecraft.client.gui.components.events.ContainerEventHandler in, String word) {

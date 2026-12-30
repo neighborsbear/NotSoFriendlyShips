@@ -3,6 +3,7 @@ package com.neighborsbear.notsofriendlyships;
 import com.neighborsbear.notsofriendlyships.crew.BoneDart;
 import com.neighborsbear.notsofriendlyships.crew.Captain;
 import com.neighborsbear.notsofriendlyships.crew.Deckhand;
+import com.neighborsbear.notsofriendlyships.crew.FathomBow;
 import com.neighborsbear.notsofriendlyships.crew.Gunner;
 import com.neighborsbear.notsofriendlyships.crew.Foundered;
 import net.minecraft.core.registries.Registries;
@@ -14,8 +15,12 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
@@ -39,6 +44,9 @@ public final class Content {
 
     public static final DeferredHolder<EntityType<?>, EntityType<BoneDart>> BONE_DART = ENTITIES.register("bone_dart", () -> EntityType.Builder.<BoneDart>of(BoneDart::new, MobCategory.MISC)
             .sized(0.5F, 0.5F).eyeHeight(0.13F).clientTrackingRange(4).updateInterval(20).build(NotSoFriendlyShips.ID + ":bone_dart"));
+
+    /** 바다 밑의 활. 화살이 곧게 나가고 물속에서도 느려지지 않는다. */
+    public static final DeferredItem<FathomBow> FATHOM_BOW = ITEMS.register("fathom_bow", () -> new FathomBow(new Item.Properties().durability(384).rarity(Rarity.UNCOMMON)));
 
     public static final DeferredItem<DeferredSpawnEggItem>
             DECKHAND_EGG = egg("pirate_deckhand_spawn_egg", DECKHAND, 0x4F6B3A, 0x9B2D2D),
@@ -73,6 +81,7 @@ public final class Content {
     }
 
     private static void tab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) event.insertAfter(new ItemStack(Items.BOW), new ItemStack(FATHOM_BOW.get()), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
         if (event.getTabKey() != CreativeModeTabs.SPAWN_EGGS) return;
         event.accept(DECKHAND_EGG);
         event.accept(GUNNER_EGG);

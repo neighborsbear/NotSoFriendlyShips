@@ -1,0 +1,6 @@
+{
+  "parent": "notsofriendlyships:item/fathom_bow",
+  "textures": {
+    "layer0": "notsofriendlyships:item/fathom_bow_pulling_2"
+  }
+}

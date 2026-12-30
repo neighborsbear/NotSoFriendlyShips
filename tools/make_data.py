@@ -77,3 +77,20 @@ put('data/minecraft/tags/entity_type/skeletons.json', {'values': mobs[1:] + [fou
 put('data/minecraft/tags/entity_type/axolotl_always_hostiles.json', {'values': [foundered]})
 for n in ('pirate_deckhand', 'pirate_gunner', 'pirate_captain', 'foundered'): put(f'assets/{M}/models/item/{n}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
 put(f'data/{M}/neoforge/biome_modifier/foundered.json', {'type': 'neoforge:add_spawns', 'biomes': '#minecraft:is_ocean', 'spawners': {'type': foundered, 'weight': 3, 'minCount': 1, 'maxCount': 2}})
+
+# 심해활. 드라운드의 삼지창처럼 들고 있던 것을 떨어뜨린다
+hold = lambda r, t, k: {'rotation': r, 'translation': t, 'scale': [k] * 3}
+show = {'thirdperson_righthand': hold([-80, 260, -40], [-1, -2, 2.5], 0.9), 'thirdperson_lefthand': hold([-80, -280, 40], [-1, -2, 2.5], 0.9), 'firstperson_righthand': hold([0, -90, 25], [1.13, 3.2, 1.13], 0.68), 'firstperson_lefthand': hold([0, 90, -25], [1.13, 3.2, 1.13], 0.68)}
+pulls = [{'predicate': {'minecraft:pulling': 1, **({'minecraft:pull': p} if p else {})}, 'model': f'{M}:item/fathom_bow_pulling_{i}'} for i, p in enumerate((0, 0.65, 0.9))]
+put(f'assets/{M}/models/item/fathom_bow.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{M}:item/fathom_bow'}, 'display': show, 'overrides': pulls})
+for i in range(3): put(f'assets/{M}/models/item/fathom_bow_pulling_{i}.json', {'parent': f'{M}:item/fathom_bow', 'textures': {'layer0': f'{M}:item/fathom_bow_pulling_{i}'}})
+for t in ('minecraft/tags/item/enchantable/bow', 'minecraft/tags/item/enchantable/durability', 'c/tags/item/tools/bow'): put(f'data/{t}.json', {'values': [f'{M}:fathom_bow']})
+
+# 가라앉은 신전. 바다의 신전보다 드물고, 가까이에는 함께 생기지 않는다
+sea = [item('prismarine_shard', 6, 6, 18), item('prismarine_crystals', 6, 4, 14), item('nautilus_shell', 5, 1, 4), item('gold_ingot', 7, 4, 12), item('raw_gold', 5, 4, 10), item('copper_block', 3, 2, 6), item('emerald', 5, 3, 9), item('lapis_lazuli', 4, 6, 16), item('sponge', 3, 1, 3), item('sea_lantern', 3, 1, 4), item('amethyst_shard', 3, 4, 12), item('arrow', 5, 8, 24)]
+gems = [item('diamond', 7, 1, 4), item('gold_block', 4, 1, 3), item('book', 6, extra=ench), item('golden_apple', 4, 1, 2), item('experience_bottle', 5, 4, 12), item('turtle_helmet', 2, extra=ench), item('tube_coral_block', 2, 2, 6), item('name_tag', 2), item('spyglass', 2)]
+table('temple/offering', 'chest', pool((4, 6), *sea), pool((1, 2), *gems))
+table('temple/vault', 'chest', pool((3, 5), *sea), pool((3, 5), *gems), pool(1, item('heart_of_the_sea', 5), item(f'{M}:fathom_bow', 3, extra=ench), item('trident', 2, extra=ench), item('enchanted_golden_apple', 1), item('tide_armor_trim_smithing_template', 3)))
+put(f'data/{M}/worldgen/structure/lost_temple.json', {'type': f'{M}:lost_temple', 'biomes': '#minecraft:is_deep_ocean', 'step': 'surface_structures',
+    'spawn_overrides': {'monster': {'bounding_box': 'piece', 'spawns': [{'type': 'minecraft:drowned', 'weight': 1, 'minCount': 1, 'maxCount': 2}, {'type': foundered, 'weight': 1, 'minCount': 1, 'maxCount': 2}]}}})
+put(f'data/{M}/worldgen/structure_set/lost_temples.json', {'structures': [{'structure': f'{M}:lost_temple', 'weight': 1}], 'placement': {'type': 'minecraft:random_spread', 'spacing': 36, 'separation': 12, 'salt': 1914112025, 'exclusion_zone': {'other_set': 'minecraft:ocean_monuments', 'chunk_count': 8}}})

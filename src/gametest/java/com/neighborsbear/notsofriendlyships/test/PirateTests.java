@@ -3,7 +3,6 @@ package com.neighborsbear.notsofriendlyships.test;
 import com.neighborsbear.notsofriendlyships.Config;
 import com.neighborsbear.notsofriendlyships.Content;
 import com.neighborsbear.notsofriendlyships.NotSoFriendlyShips;
-import com.neighborsbear.notsofriendlyships.crew.BoneDart;
 import com.neighborsbear.notsofriendlyships.crew.Deckhand;
 import com.neighborsbear.notsofriendlyships.crew.Pirate;
 import com.neighborsbear.notsofriendlyships.crew.Foundered;
@@ -15,16 +14,26 @@ import com.neighborsbear.notsofriendlyships.ship.Fleet;
 import com.neighborsbear.notsofriendlyships.ship.PirateMark;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip;
 import com.neighborsbear.notsofriendlyships.ship.PirateShip.Mood;
+import com.neighborsbear.notsofriendlyships.world.LostTemple;
+import com.neighborsbear.notsofriendlyships.world.LostTemplePiece;
 import com.talhanation.smallships.api.ShipBridge;
 import com.talhanation.smallships.api.ShipRegistry;
 import com.talhanation.smallships.world.entity.projectile.AbstractCannonBall;
 import com.talhanation.smallships.world.entity.ship.ContainerShip;
 import com.talhanation.smallships.world.entity.ship.Ship;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.monster.Drowned;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Mob;
@@ -501,7 +510,7 @@ public class PirateTests {
         mob.moveTo(sea.x, Sea.WATER - 3, sea.z, 0, 0);
         mob.finalizeSpawn(sea.level, sea.level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.COMMAND, null);
         sea.level.addFreshEntity(mob);
-        helper.assertTrue(mob.getMainHandItem().is(Items.BOW) && !(mob instanceof Pirate), "not a bow-holding foundered");
+        helper.assertTrue(mob.getMainHandItem().is(Content.FATHOM_BOW.get()) && !(mob instanceof Pirate), "not a fathom-bow-holding foundered");
         Ship raft = sea.ship("smallships:cog", 60, 60, 0);
         ServerPlayer diver = sea.sailor(raft);
         diver.stopRiding();
@@ -513,14 +522,74 @@ public class PirateTests {
             diver.baseTick();
             diver.setDeltaMovement(Vec3.ZERO);
             boolean bitten = diver.getHealth() < 20;
-            boolean shot = !sea.level.getEntitiesOfClass(BoneDart.class, mob.getBoundingBox().inflate(40)).isEmpty();
+            AbstractArrow arrow = sea.level.getEntitiesOfClass(AbstractArrow.class, mob.getBoundingBox().inflate(40), a -> a.getOwner() == mob).stream().findFirst().orElse(null);
+            boolean shot = arrow != null;
             if (bitten || shot) {
                 log("foundered {} after {} ticks", bitten ? "bit" : "shot", t[0]);
+                if (shot) helper.assertTrue(arrow.isNoGravity() || arrow.isRemoved(), "the fathom arrow fell at once");
                 sea.close();
                 helper.succeed();
                 return;
             }
             helper.assertTrue(t[0] < 300, "no shot: target " + mob.getTarget() + " in water " + mob.isInWater() + "/" + diver.isInWater() + " at " + mob.distanceTo(diver));
+        });
+    }
+
+    /** 심해활의 화살은 물속에서도 곧게 날고, 바닐라 화살은 가라앉는다. 한참 지나면 무중력이 풀린다. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void fathomArrowsFlyStraight(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 13, 96);
+        ItemStack bow = new ItemStack(Content.FATHOM_BOW.get());
+        double x = sea.x - 80, y = Sea.WATER - 2.5;
+        AbstractArrow fathom = Content.FATHOM_BOW.get().customArrow(new Arrow(sea.level, x, y, sea.z - 10, new ItemStack(Items.ARROW), bow), new ItemStack(Items.ARROW), bow);
+        AbstractArrow plain = new Arrow(sea.level, x, y, sea.z + 10, new ItemStack(Items.ARROW), null);
+        fathom.shoot(1, 0, 0, 3, 0);
+        plain.shoot(1, 0, 0, 3, 0);
+        sea.level.addFreshEntity(fathom);
+        sea.level.addFreshEntity(plain);
+        helper.runAfterDelay(20, () -> {
+            double far = fathom.getX() - x, drop = Math.abs(fathom.getY() - y), near = plain.getX() - x;
+            log("fathom arrow {} blocks, drop {}; plain arrow {} blocks", far, drop, near);
+            helper.assertTrue(far > 40 && drop < 0.05, "fathom arrow: " + far + " blocks, drop " + drop);
+            helper.assertTrue(near < 15, "plain arrow flew " + near + " blocks in water");
+        });
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(fathom.isRemoved() || !fathom.isNoGravity(), "the fathom arrow still floats");
+            sea.close();
+            helper.succeed();
+        });
+    }
+
+    /** 가라앉은 신전은 바닥에 묻혀 있고, 상자와 드라운드와 파운더드가 있으며, 해적은 없다 */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void templeStands(GameTestHelper helper) {
+        Sea sea = new Sea(helper, 18, 96);
+        var temple = helper.getLevel().getStructureManager().getOrCreate(LostTemple.TEMPLATE);
+        Vec3i size = temple.getSize();
+        helper.assertTrue(size.getX() == LostTemple.SIZE_XZ && size.getZ() == LostTemple.SIZE_XZ, "size " + size);
+        helper.assertTrue(size.getY() >= 25 && size.getY() <= 40, "height " + size.getY());
+        BlockPos origin = new BlockPos(sea.x - LostTemple.SIZE_XZ / 2, Sea.WATER - Sea.DEPTH - LostTemple.FLOOR, sea.z - LostTemple.SIZE_XZ / 2);
+        BlockPos max = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+        temple.placeInWorld(sea.level, origin, origin, LostTemplePiece.settings(Rotation.NONE), sea.level.random, 2);
+        helper.runAfterDelay(5, () -> {
+            int chests = 0, unset = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(origin, max)) {
+                if (sea.level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
+                    chests++;
+                    if (chest.getLootTable() == null) unset++;
+                }
+            }
+            List<Entity> all = sea.level.getEntitiesOfClass(Entity.class, new AABB(origin.getX(), origin.getY(), origin.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1), e -> !(e instanceof ServerPlayer));
+            List<Foundered> founderedMobs = all.stream().filter(e -> e instanceof Foundered).map(e -> (Foundered) e).toList();
+            long drowned = all.stream().filter(e -> e instanceof Drowned).count(), pirates = all.stream().filter(e -> e instanceof Pirate).count();
+            boolean bows = founderedMobs.stream().allMatch(f -> f.getMainHandItem().is(Content.FATHOM_BOW.get()));
+            log("temple: {} chests ({} without loot), {} drowned, {} foundered, {} pirates", chests, unset, drowned, founderedMobs.size(), pirates);
+            helper.assertTrue(chests >= 4 && unset == 0, "chests " + chests + ", without loot " + unset);
+            helper.assertTrue(drowned > 0 && !founderedMobs.isEmpty(), "drowned " + drowned + ", foundered " + founderedMobs.size());
+            helper.assertTrue(bows, "a foundered without the fathom bow");
+            helper.assertTrue(pirates == 0, "pirates in the temple: " + pirates);
+            sea.close();
+            helper.succeed();
         });
     }
 }

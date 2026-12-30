@@ -1,10 +1,13 @@
 package com.neighborsbear.notsofriendlyships.crew;
 
+import com.neighborsbear.notsofriendlyships.Content;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -20,7 +23,6 @@ import net.minecraft.world.entity.animal.Turtle;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Skeleton;
-import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -30,7 +32,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** 바다 밑에서 올라온 스켈레톤. 해적이 아니어서 배에 타지 않고, 물에서 활을 쏘며 밤에 뭍의 사람을 노린다. */
+/** 바다 밑에서 올라온 스켈레톤. 해적이 아니어서 배에 타지 않고, 심해활로 물속에서 곧게 쏘며 밤에 뭍의 사람을 노린다. */
 public class Foundered extends Skeleton {
     public Foundered(EntityType<? extends Foundered> type, Level level) {
         super(type, level);
@@ -97,12 +99,11 @@ public class Foundered extends Skeleton {
         return target != null && (!level().isDay() || target.isInWater());
     }
 
-    /** 물에서 쏘는 뼈 화살. 물속에서도 곧게 나간다 */
+    /** 바닐라 활 대신 심해활을 든다. 장비가 떨어질 확률은 바닐라와 같다. */
     @Override
-    protected AbstractArrow getArrow(ItemStack arrow, float velocity, @Nullable ItemStack weapon) {
-        BoneDart dart = new BoneDart(this, level(), weapon);
-        dart.setBaseDamageFromMob(velocity);
-        return dart;
+    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        super.populateDefaultEquipmentSlots(random, difficulty);
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Content.FATHOM_BOW.get()));
     }
 
     /** 물에서 나온다. 자연 생성은 어두워진 뒤 바다 깊은 곳에서만 한다. */

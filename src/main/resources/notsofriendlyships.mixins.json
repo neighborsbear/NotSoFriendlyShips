@@ -2,6 +2,7 @@
   "required": true,
   "package": "com.neighborsbear.notsofriendlyships.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ContainerUtilityMixin", "ShipMixin"],
+  "mixins": ["AbstractArrowMixin", "AbstractSkeletonMixin", "ContainerUtilityMixin", "ShipMixin"],
+  "client": ["SkeletonModelMixin", "ItemInHandRendererMixin"],
   "injectors": {"defaultRequire": 1}
 }

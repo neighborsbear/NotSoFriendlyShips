@@ -109,3 +109,33 @@ s.save('nautilus_growth')
 s = Sheet(84)
 for x in (9, 10, 13, 14): s.im.putpixel((x, 12), (90, 235, 220, 255) if x in (10, 13) else (40, 170, 170, 255))
 s.save('drowned_skull_eyes')
+
+# 심해활: 푸른 녹이 슨 구리 활대, 금 손잡이, 물빛 시위
+import math
+def bow(name, bend, nock):
+    im, px = Image.new('RGBA', (16, 16)), {}
+    tip, foot, crest = (14.2 - bend * 0.3, 1.2 + bend * 0.7), (1.2 + bend * 0.7, 14.2 - bend * 0.3), (1.2 + bend * 0.2, 1.2 + bend * 0.2)
+    curve = lambda t: tuple((1 - t) ** 2 * foot[i] + 2 * t * (1 - t) * crest[i] + t * t * tip[i] for i in (0, 1))
+    def line(a, b, c, c2):
+        n = int(max(abs(a[0] - b[0]), abs(a[1] - b[1])) + 0.5)
+        for k in range(n + 1): px[round(a[0] + (b[0] - a[0]) * k / n), round(a[1] + (b[1] - a[1]) * k / n)] = c if k % 3 else c2
+    end = nock or tuple((foot[i] + tip[i]) / 2 for i in (0, 1))
+    line(foot, end, (150, 226, 222), (96, 178, 186)); line(end, tip, (150, 226, 222), (96, 178, 186))
+    for k in range(61):
+        x, y = curve(k / 60)
+        for dx, dy, c in ((1, 1, (18, 58, 62)), (0, 0, (62, 152, 132)), (-1, 0, (32, 92, 90)), (0, -1, (32, 92, 90))):
+            p = round(x + dx * 0.8), round(y + dy * 0.8)
+            if c == (62, 152, 132) or px.get(p, (0,))[0] != 62: px[p] = c
+    for k in (9, 10, 50, 51): px[tuple(round(v) for v in curve(k / 60))] = (222, 104, 122)          # 산호
+    for k in range(27, 34):
+        x, y = curve(k / 60); px[round(x), round(y)] = (236, 192, 82); px[round(x + 0.8), round(y + 0.8)] = (160, 112, 40)
+    px[tuple(round(v) for v in tip)] = px[tuple(round(v) for v in foot)] = (236, 192, 82)
+    if nock:
+        a = nock[0]
+        for k in range(int(a), max(0, int(a) - 11), -1): px[k, k] = (170, 128, 70) if k % 2 else (120, 84, 44)
+        h = max(0, int(a) - 11)
+        for p, c in (((h, h), (255, 255, 255)), ((h + 1, h), (206, 214, 214)), ((h, h + 1), (206, 214, 214))): px[p] = c
+    for (x, y), c in px.items():
+        if 0 <= x < 16 and 0 <= y < 16: im.putpixel((x, y), c + (255,))
+    out = OUT.parent / 'item'; out.mkdir(exist_ok=True); im.save(out / (name + '.png'))
+bow('fathom_bow', 0, None); bow('fathom_bow_pulling_0', 0.8, (10, 10)); bow('fathom_bow_pulling_1', 1.4, (11, 11)); bow('fathom_bow_pulling_2', 2, (12, 12))
